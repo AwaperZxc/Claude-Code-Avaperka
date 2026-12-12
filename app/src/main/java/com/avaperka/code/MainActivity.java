@@ -2,8 +2,7 @@ package com.avaperka.code;
 
 import android.app.Activity;
 import android.graphics.Color;
-import android.graphics.drawable.ShapeDrawable;
-import android.graphics.drawable.shapes.RoundedRectangleShape;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
@@ -11,7 +10,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.window.Window;
 
 public class MainActivity extends Activity {
 
@@ -21,7 +19,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        requestWindowFeature(Window.FEATURE_NO_TITLE); // убираем шапку
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -44,7 +41,7 @@ public class MainActivity extends Activity {
         bottom.setPadding(24, 20, 24, 24);
 
         input = new EditText(this);
-        input.setHint("Спросите Claude");
+        input.setHint("Спросите Claude Code - Avaperka");
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.parseColor("#9a9a9a"));
         input.setBackgroundColor(Color.parseColor("#11111a"));
@@ -66,7 +63,6 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        // Первое сообщение «от бота»
         addBubble("Привет. Спрашивай.", false);
     }
 
@@ -77,10 +73,10 @@ public class MainActivity extends Activity {
         tv.setTextSize(16);
         tv.setPadding(32, 20, 32, 20);
 
-        String bgColor = isUser ? "#2b4c7e" : "#1a1a23";
-        ShapeDrawable drawable = new ShapeDrawable(new RoundedRectangleShape(new float[]{12, 12, 12, 12}, 1f));
-        drawable.setColor(Color.parseColor(bgColor));
-        tv.setBackground(drawable);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor(isUser ? "#2b4c7e" : "#1a1a23"));
+        bg.setCornerRadius(28f);
+        tv.setBackground(bg);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
