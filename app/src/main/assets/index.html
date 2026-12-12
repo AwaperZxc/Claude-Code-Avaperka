@@ -7,9 +7,11 @@
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
   body { background:#1a1915; color:#e8e6e1; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+
   .top { display:flex; justify-content:space-between; align-items:center; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); }
   .top .icon { width:44px;height:44px;border-radius:50%;background:#2b2a26;display:flex;align-items:center;justify-content:center;color:#b0aca3;font-size:18px;border:none;cursor:pointer; }
   .top .right { display:flex; gap:10px; }
+
   #greet { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
   #greet h1 { font-size:26px; font-weight:400; color:#e8e6e1; margin-bottom:20px; }
   .pill { background:#2b2a26; border-radius:20px; padding:9px 18px; color:#b0aca3; font-size:14px; }
@@ -22,28 +24,18 @@
   .bot { align-self:flex-start; color:#e8e6e1; background:#26251f; }
   .err { align-self:flex-start; color:#e07b5a; background:#26251f; }
 
-  /* Размышление */
-  .thinking {
-    color:#b0aca3; font-size:14px; line-height:1.4; margin:10px 0;
-    animation:fadeIn .3s ease both;
-    display:none;
-  }
+  .thinking { display:none; align-items:center; gap:8px; color:#b0aca3; font-size:14px; animation:fadeIn .3s ease both; }
   .thinking.show { display:flex; }
+  .thinking .dots { display:flex; gap:4px; }
+  .thinking .dots span { width:5px; height:5px; border-radius:50%; background:#d97757; animation:pulse 1s infinite; }
+  .thinking .dots span:nth-child(2) { animation-delay:.2s; }
+  .thinking .dots span:nth-child(3) { animation-delay:.4s; }
+  @keyframes pulse { 0%,100% { opacity:.3; } 50% { opacity:1; } }
   @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-  .dots { display:flex; gap:4px; font-size:12px; }
-  .dots span {
-    opacity:0; transform:translateX(-3px);
-    animation:dot 0.7s infinite;
-  }
-  .dots span:nth-child(1) { animation-delay:0s; }
-  .dots span:nth-child(2) { animation-delay:.23s; }
-  .dots span:nth-child(3) { animation-delay:.46s; }
-  @keyframes dot { 0%,40%,100% { opacity:0; transform:translateX(-3px); } 50% { opacity:1; transform:translateX(0); } }
 
   .inputbar { margin:0 16px 8px; background:#26251f; border:1px solid #3a3831; border-radius:24px; padding:14px 16px; }
   .inputbar input { width:100%; background:transparent; border:none; outline:none; color:#e8e6e1; font-size:16px; }
   .inputbar input::placeholder { color:#8a867c; }
-  .send-status { color:#8a867c; font-size:13px; margin-top:6px; }
   .inputbar .row { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
   .chip { background:#2f2d28; border-radius:16px; padding:7px 14px; color:#b0aca3; font-size:13px; }
   .send { width:40px;height:40px;border-radius:50%;background:#e8e6e1;display:flex;align-items:center;justify-content:center;color:#1a1915;font-size:18px;border:none;cursor:pointer;transition:transform .15s ease; }
@@ -78,7 +70,7 @@
 </div>
 
 <div id="greet">
-  <svg class="star" viewBox="0 0 100 100">
+  <svg width="130" height="130" viewBox="0 0 100 100" style="margin-bottom:24px;">
     <g fill="#d97757">
       <rect x="46" y="8" width="8" height="84" rx="4"/>
       <rect x="8" y="46" width="84" height="8" rx="4"/>
@@ -126,7 +118,8 @@
   const API_URL = "http://localhost:3001/v1/chat/completions";
   const API_KEY = "freellmapi-50f2406d2f145a99ce937bf954fb7214a83678874f18e63d";
   const MODEL = "auto:avaper";
-  const greetings = ["Привет! Чем помочь?", "На связи. Что делаем?"];
+
+  const greetings = ["Привет! Чем помочь?", "На связи. Что делаем?", "Вечер. Что делаем?"];
   document.getElementById("greetText").textContent = greetings[Math.floor(Math.random()*greetings.length)];
 
   const input = document.getElementById("input");
@@ -163,7 +156,7 @@
   function thinkingBubble() {
     const d = document.createElement("div");
     d.className = "thinking show";
-    d.innerHTML = '<div class="dots"><span>.</span><span>.</span><span>.</span></div> Размышление... >';
+    d.innerHTML = '<div class="dots"><span></span><span></span><span></span></div><span>Размышление...</span>';
     return bubble(d);
   }
 
@@ -175,7 +168,6 @@
     history.push({role:"user", content:text});
 
     sendBtn.classList.add("busy");
-
     const thinking = thinkingBubble();
 
     try {
@@ -185,14 +177,14 @@
         body: JSON.stringify({ model: MODEL, messages: history, stream: false })
       });
       const data = await res.json();
-      const reply = data.choices ? data.choices[0].message.content : null;
+      let reply = data.choices ? data.choices[0].message.content : null;
       if (!reply) reply = "Ошибка API: " + JSON.stringify(data).slice(0, 300);
       thinking.remove();
       textBubble(reply, "bot");
       history.push({role:"assistant", content: reply});
     } catch (e) {
       thinking.remove();
-      textBubble("Не достучался до сервера. Проверь freellmapi (порт 3001): " + e, "err");
+      textBubble("Не достучался до сервера. Проверь, что freellmapi запущен на порту 3001: " + e, "err");
     } finally {
       sendBtn.classList.remove("busy");
     }
@@ -203,15 +195,30 @@
 
   document.getElementById("menuBtn").onclick = () => drawer.style.display = "block";
   drawer.onclick = e => { if (e.target === drawer) drawer.style.display = "none"; };
+
   document.getElementById("clearChat").onclick = () => {
-    history = []; chat.innerHTML = ""; chat.style.display = "none"; greet.style.display = "flex"; drawer.style.display = "none"; showToast("Чат очищен");
+    history = [];
+    chat.innerHTML = "";
+    chat.style.display = "none";
+    greet.style.display = "flex";
+    drawer.style.display = "none";
+    showToast("Чат очищен");
   };
-  document.getElementById("aboutBtn").onclick = () => { drawer.style.display = "none"; showToast("Claude Code - Avaperka"); };
+
+  document.getElementById("aboutBtn").onclick = () => {
+    drawer.style.display = "none";
+    showToast("Claude Code - Avaperka · модель: " + MODEL);
+  };
+
   document.getElementById("searchBtn").onclick = () => input.focus();
   document.getElementById("profileBtn").onclick = () => showToast("Профиль пока в разработке");
   document.getElementById("micBtn").onclick = () => showToast("Микрофон пока не подключён");
+
   document.querySelectorAll(".nav .tab").forEach(tab => {
-    tab.onclick = () => { if (tab.dataset.tab === "chat") return; showToast("Раздел в разработке"); };
+    tab.onclick = () => {
+      if (tab.dataset.tab === "chat") return;
+      showToast("Раздел в разработке");
+    };
   });
 </script>
 </body>
