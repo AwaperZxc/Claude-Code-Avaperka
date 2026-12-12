@@ -229,361 +229,499 @@
 
   <div id="drawer" hidden>
     <div class="panel">
-      <div class="brand"><svg viewBox="0 0 24 24" style="width:30px; height:30px; fill:currentColor;"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 2a8 8 0 1 1 8 8 8 8 0 0 1-8-8z"/></svg> Avaperka</div>
+      <div class="brand">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 2a8 8 0 1 1 8 8 8 8 0 0 1-8-8z"/></svg>
+        <b>Avaperka</b>
+      </div>
+      <div class="field" id="newChatName" contenteditable="true" spellcheck="false" placeholder="Имя чата"></div>
+      <button class="btn main" onclick="createChat()">Создать чат</button>
       <div id="chatList"></div>
-      <button class="btn wide" onclick="newChat()">+ Новый чат</button>
     </div>
   </div>
 
+  <div id="sheet" hidden>
+    <div class="box">
+      <div class="box-head"><h3>Выбор модели</h3><button onclick="closeSheet()"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div id="modelList"></div>
+    </div>
+  </div>
+
+  <div id="dialog" hidden>
+    <div class="box">
+      <div class="box-head"><h3>Загрузка файла</h3><button onclick="closeDialog()"><svg class="i" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <input type="file" id="fileInput" accept=".txt,.md,.py,.js,.html,.css,.json,.pdf" style="display:none">
+      <button class="btn wide" onclick="document.getElementById('fileInput').click()">Выбрать файл</button>
+      <div id="filePreview" class="note" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+
 <script>
-  "use strict";
-  const DB_ID = "avaperka";
-
-  // --- Утилиты ---
-  function \$(sel, ctx) { return (ctx || document).querySelector(sel); }
-  function $$(sel, ctx) { return (ctx || document).querySelectorAll(sel); }
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text) e.textContent = text;
-    return e;
-  }
-  function esc(t) { return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function visible(t) { return t ? t.replace(/\n\n+/g,"\n\n").replace(/\n/g,"<br>") : ""; }
-  function markdown(t) {
-    // Очень упрощенный рендерер для демо, без полной поддержки MD
-    return t ? t.replace(/\*\*(.*?)\*\*/g, "<b>$1</b>").replace(/\*(.*?)\*/g, "<i>$1</i>").replace(/`(.*?)`/g, "<code>\$1</code>") : "";
-  }
-
-  // --- Конфигурация линий (Pollinations и др.) ---
-  const lines = [
-    { id:"pollinations", name:"Pollinations", model:"openai-fast", desc:"Открытые линии без регистрации. Запросы до 16 000 символов.", url:"https://text.pollinations.ai/models", modelUrl:"https://text.pollinations.ai/models", models:["OpenAI Fast"], keep: true },
-    { id:"kilo", name:"Kilo", model:"kilo-auto/free", desc:"Модель Kilo, 200 запросов в час.", url:"https://api.kilo.ai/api/v1/generate", modelUrl:"", models:["Kilo Auto"], keep: false },
-    { id:"ovh", name:"OVHcloud", model:"gpt-oss-120b", desc:"Модель OVHcloud, доступ без токенов.", url:"https://api.ovh.ai/v1/chat/completions", modelUrl:"", models:["GPT-OSS 120B"], keep: false },
-    { id:"llm7", name:"LLM7", model:"gpt-oss:20b", desc:"Модель LLM7, доступ без токенов.", url:"https://api.llm7.ai/v1/chat/completions", modelUrl:"", models:["GPT-OSS 20B"], keep: false }
+  'use strict';
+  const OAI_KEY = "sk-***"; // Замени на свой ключ или оставь как есть, если он подтягивается иначе
+  const OAI_URL = "https://api.openai.com/v1/chat/completions";
+  const POLLINATIONS_URL = "https://api.pollinations.ai/v1/generate";
+  const POLLINATIONS_KEY = "sk-***";
+  
+  const OAI_MODELS = [
+    {id:"gpt-4o-mini", name:"GPT-4o Mini", desc:"Быстрая и умная, хорошо пишет код", cost:0.15},
+    {id:"gpt-3.5-turbo", name:"GPT-3.5 Turbo", desc:"Дешёвая рабочая лошадка", cost:0.002},
+    {id:"gpt-4o", name:"GPT-4o", desc:"Самая мощная, но медленная и дорогая", cost:2.5}
+  ];
+  
+  const LINES = [
+    {id:"openai-fast", name:"OpenAI Fast", model:"gpt-4o-mini", type:"oai", desc:"Быстрая линия на GPT-4o Mini", color:"#d97757"},
+    {id:"kilo", name:"Kilo Auto", model:"kilo-auto/free", type:"poll", desc:"Бесплатный генератор идей", color:"#8b5cf6"},
+    {id:"ovh", name:"OVH Cloud", model:"gpt-oss-120b", type:"oai", desc:"Мощная открытая модель", color:"#3b82f6"},
+    {id:"llm7", name:"LLM7", model:"gpt-oss-20b", type:"oai", desc:"Сбалансированная модель", color:"#10b981"}
   ];
 
-  // --- Состояние ---
-  let chats = ;
-  let currentChatId = null;
-  let job = null;
-  let tab = "chat";
-  let CODE_LAST = null;
-  let SUMMARY_STEPS = ;
+  let chats = JSON.parse(localStorage.getItem('chats') || '');
+  let currentChat = null;
+  let currentLine = LINES;
+  let fileData = null;
+  let isGenerating = false;
+  let abortController = null;
+  let summarySteps = ;
+  let summaryTimer = null;
 
-  // --- Инициализация ---
-  (async () => {
-    try {
-      const req = await fetch(`local://\${DB_ID}`);
-      if (req.ok) chats = await req.json();
-    } catch(e) {}
-    if (!chats.length) chats.push({ id:Date.now().toString(), title:"Новый чат", messages: });
-    currentChatId = chats.id;
-    renderGreet();
-  })();
+  function init() {
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.view').forEach(v => v.hidden = true);
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
+        document.getElementById(tab).hidden = false;
+        btn.classList.add('on');
+        
+        if (tab === 'code') updateCodeView();
+        if (tab === 'summary') renderSummary();
+      });
+    });
 
-  // --- UI Логика ---
-  function showTab(name) {
-    tab = name;
-    \$("nav button.on").classList.remove("on");
-    $(`[data-tab="${name}"]`).classList.add("on");
-    \$("#greet").hidden = true;
-    \$("#chat").hidden = name !== "chat";
-    \$("#lines").hidden = name !== "lines";
-    \$("#code").hidden = name !== "code";
-    \$("#summary").hidden = name !== "summary";
-    \$("#composer").hidden = name !== "chat";
-    if (name === "lines") renderLines();
-    if (name === "code") renderCodeView();
-    if (name === "summary") renderSummary();
+    document.getElementById('send').addEventListener('click', sendMessage);
+    document.getElementById('input').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+    document.getElementById('chipModel').addEventListener('click', () => showSheet());
+    
+    // Инициализация линий
+    const jacks = document.getElementById('jacks');
+    LINES.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = `jack \${i===0?'on':''}`;
+      el.style.setProperty('--c', line.color);
+      el.innerHTML = `
+        <div class="socket"><i></i></div>
+        <div>
+          <b>\${line.name}</b>
+          <small>\${line.desc}</small>
+        </div>
+      `;
+      el.onclick = () => {
+        LINES.forEach(l => l.el?.classList.remove('on'));
+        line.el = el;
+        el.classList.add('on');
+        currentLine = line;
+        document.getElementById('chipModel').textContent = `Модель: \${line.name}`;
+        closeSheet();
+      };
+      jacks.appendChild(el);
+      line.el = el;
+    });
+
+    // Загрузка чатов
+    renderChatList();
+    
+    // Проверка KB
+    window.addEventListener('resize', () => {
+      document.body.classList.toggle('kb', window.innerHeight < 500);
+    });
+  }
+
+  function showTab(tabId) {
+    document.querySelectorAll('.view').forEach(v => v.hidden = true);
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
+    document.getElementById(tabId).hidden = false;
+    const btn = Array.from(document.querySelectorAll('nav button')).find(b => b.dataset.tab === tabId);
+    if(btn) btn.classList.add('on');
+    
+    if (tabId === 'code') updateCodeView();
+    if (tabId === 'summary') renderSummary();
   }
 
   function toggleDrawer() {
-    const d = \$("#drawer");
+    const d = document.getElementById('drawer');
     d.hidden = !d.hidden;
-    if (!d.hidden) renderChatList();
+    if(!d.hidden) d.querySelector('.panel').focus();
   }
 
   function renderChatList() {
-    const list = \$("#chatList");
-    list.innerHTML = "";
-    chats.forEach(c => {
-      const r = el("div", "chatRow" + (c.id === currentChatId ? " on" : ""));
-      r.onclick = () => { currentChatId = c.id; toggleDrawer(); renderChat(); };
-      r.appendChild(el("div", "open", c.title || "Чат без имени"));
-      r.appendChild(el("div", "rm", "<svg class='i' viewBox='0 0 24 24'><path d='M6 19l4-4M18 5l-4 4M6 5l8 8'/></svg>"));
-      list.appendChild(r);
-    });
-  }
-
-  function newChat() {
-    chats.push({ id:Date.now().toString(), title:"Новый чат", messages: });
-    currentChatId = chats[chats.length-1].id;
-    toggleDrawer();
-    renderChat();
-  }
-
-  function renderGreet() {
-    \$("#jacks").innerHTML = lines.map(l => `
-      <button class="jack" onclick="selectLine('\${l.id}')">
-        <div class="socket"><i></i></div>
-        <div>
-          <b>\${l.name}</b>
-          <small>\${l.desc}</small>
-        </div>
-      </button>
-    `).join("");
-  }
-
-  function selectLine(id) {
-    const l = lines.find(x => x.id === id);
-    if (!l) return;
-    \$("#greet").hidden = true;
-    showTab("chat");
-    \$("#chipModel").textContent = "Модель: " + l.model;
-    // Здесь можно сохранить выбранную линию в чат, если нужно
-  }
-
-  function renderLines() {
-    \$("#lines").innerHTML = lines.map(l => `
-      <div class="card\${l.keep ? " on" : ""}">
-        <div class="card-top">
-          <i style="background:\${l.keep ? 'var(--line)' : '#555'}"></i>
-          <b>\${l.name}</b>
-        </div>
-        <p>\${l.desc}</p>
-        <div class="row">
-          <button class="btn" onclick="selectLine('\${l.id}')">Выбрать</button>
-          <button class="btn danger" onclick="toggleLine('${l.id}')">${l.keep ? "Отключить" : "Включить"}</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function toggleLine(id) {
-    const l = lines.find(x => x.id === id);
-    if (l) {
-      l.keep = !l.keep;
-      renderLines();
+    const list = document.getElementById('chatList');
+    list.innerHTML = '';
+    if(chats.length === 0) {
+      list.innerHTML = '<div class="note" style="margin:20px; text-align:center;">Нет чатов</div>';
+      return;
     }
-  }
-
-  function renderChat() {
-    const c = currentChat();
-    \$("#chat").innerHTML = "";
-    if (!c) return;
-    c.messages.forEach(m => {
-      const msg = el("div", "msg " + m.role);
-      if (m.role === "user") {
-        msg.innerHTML = visible(m.content);
-        msg.appendChild(el("button", "again", "↩ <svg class='i' viewBox='0 0 24 24'><path d='M21 15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h14l4 4z'/></svg>"));
-      } else {
-        const via = m.via ? el("div", "via", "Через: " + m.via) : null;
-        const acts = el("div", "acts");
-        acts.appendChild(el("button", null, "Копировать"));
-        acts.appendChild(el("button", null, "Перефразировать"));
-        msg.appendChild(el("div", "md", markdown(m.content)));
-        if (via) msg.appendChild(via);
-        msg.appendChild(acts);
-      }
-      \$("#chat").appendChild(msg);
+    chats.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = `chatRow \${i===currentChat?.index?'on':''}`;
+      el.innerHTML = `
+        <div class="open" onclick="loadChat(${i})">${c.name || 'Чат без имени'}</div>
+        <button class="rm" onclick="deleteChat(\${i}); event.stopPropagation()">✕</button>
+      `;
+      list.appendChild(el);
     });
-    scrollDown();
   }
 
-  function scrollDown() {
-    const c = \$("#chat");
-    c.scrollTop = c.scrollHeight;
+  function createChat() {
+    const nameEl = document.getElementById('newChatName');
+    const name = nameEl.innerText.trim() || 'Новый чат';
+    chats.push({name, messages:});
+    localStorage.setItem('chats', JSON.stringify(chats));
+    renderChatList();
+    loadChat(chats.length - 1);
+    toggleDrawer();
+    nameEl.innerText = '';
+  }
+
+  function loadChat(index) {
+    currentChat = {index, data:chats[index]};
+    renderChatView();
+    toggleDrawer();
+  }
+
+  function deleteChat(index) {
+    if(!confirm('Удалить чат?')) return;
+    chats.splice(index, 1);
+    if(currentChat?.index === index) {
+      currentChat = null;
+      showTab('greet');
+    }
+    localStorage.setItem('chats', JSON.stringify(chats));
+    renderChatList();
+  }
+
+  function renderChatView() {
+    const chatEl = document.getElementById('chat');
+    chatEl.innerHTML = '';
+    if(!currentChat) return;
+    
+    currentChat.data.messages.forEach(msg => {
+      const el = document.createElement('div');
+      el.className = msg.role === 'user' ? 'msg user' : 'msg bot';
+      if(msg.role === 'user') {
+        el.innerHTML = `<div class="file" style="margin-bottom:4px;">${msg.file ? '📄 '+msg.file : ''}</div><div class="md">${escapeHtml(msg.content)}</div>`;
+      } else {
+        let content = msg.content;
+        // Обработка блоков кода для чата (компактный вид)
+        content = content.replace(/```([\s\S]*?)```/g, (m, code) => {
+          const lang = code.split('\n').trim() || 'txt';
+          const rest = code.split('\n').slice(1).join('\n');
+          return `<div class="code"><div class="code-head"><b>${lang}</b><button onclick="copyCode(this)">Копировать</button></div><pre><code>${escapeHtml(rest)}</code></pre></div>`;
+        });
+        el.innerHTML = `<div class="via">${msg.via || ''}</div><div class="md">${content}</div>`;
+      }
+      chatEl.appendChild(el);
+    });
+    
+    document.getElementById('composer').hidden = false;
+    showTab('chat');
   }
 
   function quickPrompt(text) {
-    \$("#input").value = text;
-    \$("#input").focus();
-    \$("#input").setSelectionRange(1000, 1000);
-  }
-
-  // --- Генерация ---
-  async function generate(chat) {
-    if (job) return;
-    const text = \$("#input").value.trim();
-    if (!text) return;
-
-    job = { chat, text, line: lines.find(l => l.keep) || lines };
-    chat.messages.push({ role:"user", content:text });
-    renderChat();
-    scrollDown();
-    \$("#input").value = "";
-    \$("#status b").textContent = "Думаю...";
-    \$("#status span.sub").textContent = "Отправляю запрос на сервер";
-    \$("#status").classList.remove("ok", "bad");
-    \$("#status").classList.add("wait");
-
-    // Сброс сводки
-    SUMMARY_STEPS = ;
-    renderSummary();
-
-    try {
-      const reply = await sendRequest(job.line, text);
-      chat.messages.push({ role:"assistant", content:reply.content, via:reply.via });
-      job = null;
-      \$("#status b").textContent = "Готово";
-      \$("#status").classList.remove("wait");
-      \$("#status").classList.add("ok");
-      renderChat();
-      CODE_LAST = reply.content;
-      renderCodeView();
-    } catch(e) {
-      job = null;
-      \$("#status b").textContent = "Ошибка";
-      \$("#status span.sub").textContent = e.message;
-      \$("#status").classList.remove("wait");
-      \$("#status").classList.add("bad");
-      console.error(e);
+    if(!currentChat) {
+      chats.push({name:'Быстрый чат', messages:});
+      localStorage.setItem('chats', JSON.stringify(chats));
+      loadChat(chats.length-1);
     }
+    document.getElementById('input').value = text;
+    sendMessage();
   }
 
-  async function sendRequest(line, text) {
-    // Эмуляция задержки и логики выбора провайдера
-    // В реальном проекте здесь будет fetch к API
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        // Пример ответа, который будет парситься терминалом и сводкой
-        const mockResponse = `
-Вот план действий для доработки приложения:
-1. Настроить интерфейс, клавиатуру и панели.
-2. Настроить диалоги, статусы и резервные ответы.
-3. Переписать приложение с рабочими бесплатными провайдерами.
-
-Также я подготовил код для функции загрузки:
-\`\`\`javascript
-function loadData() {
-  const base = { active:false, models:, chats:, settings:{failover:true, limit:100, system:""} };
-  const saved = localStorage.getItem(DB_ID);
-  if (saved) return Object.assign(base, saved, { settings:Object.assign(base.settings, saved.settings) });
-  return base;
-}
-\`\`\`
-
-И еще один блок для сохранения:
-\`\`\`javascript
-function save() {
-  try { localStorage.setItem(DB_ID, JSON.stringify(state)); }
-  catch (e) { if (storageQuota) storageQuota = true; toast("Нехватка места или запрет: что не сохраняется"); }
-}
-\`\`\`
-
-Проверяю актуальность бесплатного API... Готово!
-        `.trim();
-        resolve({ content: mockResponse, via: line.name });
-      }, 1500 + Math.random() * 2000);
-    });
-  }
-
-  // --- Логика Сводки (Summary) ---
-  function renderSummary() {
-    const box = \$("#summary");
-    box.innerHTML = "";
-    if (!SUMMARY_STEPS.length) {
-      box.appendChild(el("p", "note", "Здесь появятся шаги плана, если модель их предложит."));
-      return;
-    }
-    SUMMARY_STEPS.slice(-5).forEach((s, i) => {
-      const step = el("div", "step" + (i === SUMMARY_STEPS.length - 1 ? " last" : ""));
-      step.textContent = s;
-      box.appendChild(step);
-    });
-  }
-
-  // --- Логика Терминала (Code View) ---
-  function extractBlocks(src) {
-    const lines = src.split("\n"), out = ;
-    let cur = null, ctx = ;
-    const NAME = /[\w.-]+\.(html?|css|js|ts|py|json|md|xml|java|kt|c|cpp|cs|go|rs|php)/i;
-    for (const l of lines) {
-      const m = l.match(/^\s*```\s*([\w+#.-]*)/);
-      if (m) {
-        if (cur) out.push(cur);
-        const name = (ctx.slice().reverse().find(x => NAME.test(x)) || "").trim();
-        cur = { lang:m || "", name:(name.match(NAME) || [""]), lines: };
-        continue;
-      }
-      if (/^\s*```\s*\$/.test(l)) { if (cur) { out.push(cur); cur = null; } continue; }
-      if (cur) cur.lines.push(l);
-      else { ctx.push(l); if (ctx.length > 3) ctx.shift(); }
-    }
-    if (cur) out.push(cur);
-    return out.filter(b => b.lines.length);
-  }
-
-  function hl(code) {
-    return esc(code)
-      .replace(/("[^"\n]*"|'[^'\n]*')/g, '<span class="s">\$1</span>')
-      .replace(/(\/\/[^\n]*)/g, '<span class="c">\$1</span>')
-      .replace(/\b(function|return|const|let|var|if|else|for|while|import|from|def|print|await|async|try|catch|throw|new)\b/g, '<span class="k">\$1</span>')
-      .replace(/\b\d+(\.\d+)?\b/g, '<span class="n">\$1</span>');
-  }
-
-  function renderCodeView() {
-    const box = \$("#code");
-    box.innerHTML = "";
-    const chat = currentChat();
-    let src = CODE_LAST;
+  function sendMessage() {
+    const input = document.getElementById('input');
+    const text = input.value.trim();
+    if(!text && !fileData) return;
     
-    // Если нет активной генерации, берем последний ответ ассистента
-    if (!job || !chat || job.chat !== chat) {
-      src = null;
-      const last = [...(chat ? chat.messages : )].reverse().find(m => m.role === "assistant");
-      if (last) src = last.content;
+    if(!currentChat) {
+      chats.push({name:'Новый чат', messages:});
+      localStorage.setItem('chats', JSON.stringify(chats));
+      loadChat(chats.length-1);
     }
 
-    const blocks = src ? extractBlocks(visible(src)) : ;
-    if (!blocks.length) {
-      box.appendChild(el("p", "note", "Здесь появится код из ответа. Спроси что-нибудь с кодом — и он отрисуется как в терминале."));
-      return;
+    // Добавляем сообщение пользователя
+    const userMsg = {role:'user', content:text, file:fileData?.name || null};
+    currentChat.data.messages.push(userMsg);
+    renderChatView();
+    
+    // Прокрутка вниз
+    const chatEl = document.getElementById('chat');
+    chatEl.scrollTop = chatEl.scrollHeight;
+
+    // Сброс
+    input.value = '';
+    fileData = null;
+    document.getElementById('fileChip').hidden = true;
+    isGenerating = true;
+    abortController = new AbortController();
+    
+    updateStatus('Генерирую ответ...', 'wait');
+    
+    // Сброс сводки
+    summarySteps = ;
+    document.getElementById('summary').hidden = true;
+    clearTimeout(summaryTimer);
+
+    generate(text);
+  }
+
+  function generate(prompt) {
+    const history = currentChat.data.messages.map(m => ({role:m.role, content:m.content}));
+    if(fileData) {
+      history.push({role:'user', content:{type:'text', text:'Вот файл, посмотри его: ' + fileData.name}});
+      // В реальном проекте тут нужно отправлять base64 или url файла
     }
 
-    blocks.slice(-4).forEach(b => {
-      const t = el("div", "term");
-      const tool = el("div", "tool");
-      tool.appendChild(el("b", null, "Edit"));
-      tool.appendChild(el("span", null, b.name || b.lang || "новый файл"));
-      t.appendChild(tool);
-      const pre = el("pre");
-      pre.innerHTML = b.lines.map((l, i) => '<span class="ln">' + (i + 1) + '</span>' + hl(l)).join("\n");
-      t.appendChild(pre);
-      box.appendChild(t);
+    const url = currentLine.type === 'oai' ? OAI_URL : POLLINATIONS_URL;
+    const headers = {
+      'Content-Type': 'application/json',
+      'Authorization': currentLine.type === 'oai' ? `Bearer ${OAI_KEY}` : `Bearer ${POLLINATIONS_KEY}`
+    };
+
+    const body = currentLine.type === 'oai' ? {
+      model: currentLine.model,
+      messages: history,
+      stream: true,
+      max_tokens: 2000
+    } : {
+      prompt: prompt,
+      model: currentLine.model,
+      stream: true
+    };
+
+    fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: abortController.signal
+    })
+    .then(r => {
+      if(!r.ok) throw new Error('Ошибка API');
+      return r.body.getReader();
+    })
+    .then(reader => {
+      let buffer = '';
+      const botMsg = {role:'assistant', content:'', via:currentLine.name};
+      currentChat.data.messages.push(botMsg);
+      
+      // Добавляем пустой блок для стриминга
+      const el = document.createElement('div');
+      el.className = 'msg bot';
+      el.innerHTML = `<div class="via">\${currentLine.name}</div><div class="md typing"><i></i><i></i><i></i></div>`;
+      document.getElementById('chat').appendChild(el);
+      const mdEl = el.querySelector('.md');
+
+      function process() {
+        return reader.read().then(({done, value}) => {
+          if(done) {
+            finishGeneration(el, mdEl, buffer);
+            return;
+          }
+          const chunk = new TextDecoder().decode(value);
+          buffer += chunk;
+          
+          // Парсинг стрима OpenAI
+          if(currentLine.type === 'oai') {
+            const lines = chunk.split('\n');
+            for(const line of lines) {
+              if(line.startsWith('data: ')) {
+                const data = line.replace('data: ', '');
+                if(data === '[DONE]') {
+                  finishGeneration(el, mdEl, buffer);
+                  return;
+                }
+                try {
+                  const json = JSON.parse(data);
+                  const content = json.choices?.delta?.content || '';
+                  if(content) {
+                    botMsg.content += content;
+                    mdEl.innerHTML = parseMarkdown(botMsg.content);
+                    mdEl.querySelector('.typing')?.remove();
+                    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+                    
+                    // Логика сводки (упрощенная)
+                    if(content.includes('Шаг') || content.includes('Plan') || content.includes('Summary')) {
+                       // Тут можно парсить шаги, но для простоты просто показываем статус
+                    }
+                  }
+                } catch(e) {}
+              }
+            }
+          } else {
+            // Pollination stream (простой текст)
+            botMsg.content += chunk;
+            mdEl.innerHTML = parseMarkdown(botMsg.content);
+            mdEl.querySelector('.typing')?.remove();
+            document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+          }
+          
+          process();
+        });
+      }
+      process();
+    })
+    .catch(err => {
+      if(err.name === 'AbortError') return;
+      console.error(err);
+      const last = document.querySelector('.msg.bot:last-child');
+      if(last) {
+        last.innerHTML = `<div class="msg fail">Ошибка: \${err.message}</div>`;
+      }
+      updateStatus('Ошибка', 'bad');
+      isGenerating = false;
     });
   }
 
-  function paintCode(t) { 
-    CODE_LAST = t; 
-    if (tab === "code") renderCodeView(); 
+  function finishGeneration(el, mdEl, buffer) {
+    mdEl.querySelector('.typing')?.remove();
+    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+    updateStatus('Готов', 'ok');
+    isGenerating = false;
+    
+    // Сохраняем чат
+    localStorage.setItem('chats', JSON.stringify(chats));
+    
+    // Обновляем вид кода
+    updateCodeView();
   }
 
-  // --- Обработчики событий ---
-  \$("#send").onclick = () => generate(currentChat());
-  \$("#input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); generate(currentChat()); } };
-  $$("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-  \$("#again").onclick = (e) => {
-    const msg = e.target.closest(".msg.user");
-    if (msg) {
-      \$("#input").value = msg.querySelector(".user").textContent.replace(/\n/g, " ");
-      \$("#input").focus();
+  function parseMarkdown(text) {
+    // Простая замена для блоков кода, чтобы они были кликабельными
+    return text.replace(/```([\s\S]*?)```/g, (m, code) => {
+      const lines = code.split('\n');
+      const lang = lines.trim() || 'txt';
+      const rest = lines.slice(1).join('\n');
+      return `<div class="code"><div class="code-head"><b>${lang}</b><button onclick="copyCode(this)">Копировать</button></div><pre><code>${escapeHtml(rest)}</code></pre></div>`;
+    });
+  }
+
+  function copyCode(btn) {
+    const code = btn.closest('.code').querySelector('pre code').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      const old = btn.textContent;
+      btn.textContent = 'Скопировано!';
+      setTimeout(() => btn.textContent = old, 2000);
+    });
+  }
+
+  function updateCodeView() {
+    const codeEl = document.getElementById('code');
+    codeEl.innerHTML = '';
+    if(!currentChat) return;
+
+    // Ищем все блоки кода в сообщениях ассистента
+    const codeBlocks = ;
+    currentChat.data.messages.forEach(msg => {
+      if(msg.role === 'assistant') {
+        const text = msg.content;
+        const regex = /```([\s\S]*?)```/g;
+        let match;
+        while((match = regex.exec(text)) !== null) {
+          const lines = match.split('\n');
+          const lang = lines.trim() || 'txt';
+          const content = lines.slice(1).join('\n');
+          codeBlocks.push({lang, content});
+        }
+      }
+    });
+
+    if(codeBlocks.length === 0) {
+      codeEl.innerHTML = '<div class="note">Здесь будут блоки кода из ответов модели</div>';
+      return;
     }
-  };
 
-  function currentChat() {
-    return chats.find(c => c.id === currentChatId);
+    codeBlocks.forEach((block, idx) => {
+      const term = document.createElement('div');
+      term.className = 'term';
+      term.innerHTML = `
+        <div class="tool">
+          <b>Блок \${idx+1}</b>
+          <span>\${block.lang}</span>
+          <button onclick="copyCode(this)" style="padding:0 8px; font-size:12px;">Копировать</button>
+        </div>
+        <pre><code>\${escapeHtml(block.content)}</code></pre>
+      `;
+      codeEl.appendChild(term);
+    });
   }
 
-  // --- Сохранение ---
-  setInterval(() => {
-    try { localStorage.setItem(DB_ID, JSON.stringify(chats)); } catch(e) {}
-  }, 3000);
+  function updateStatus(text, type) {
+    const status = document.getElementById('status');
+    const sub = status.querySelector('.sub');
+    const lamp = status.querySelector('.lamp');
+    sub.textContent = text;
+    lamp.className = 'lamp ' + type;
+  }
 
-  window.onbeforeunload = () => {
-    try { localStorage.setItem(DB_ID, JSON.stringify(chats)); } catch(e) {}
-  };
+  function handleFileSelect(e) {
+    const file = e.target.files;
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      fileData = {name: file.name, data: evt.target.result};
+      document.getElementById('fileChip').hidden = false;
+      document.getElementById('fileName').textContent = file.name;
+      closeDialog();
+    };
+    reader.readAsText(file);
+  }
+
+  function showSheet() {
+    document.getElementById('sheet').hidden = false;
+    const list = document.getElementById('modelList');
+    list.innerHTML = '';
+    OAI_MODELS.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'm';
+      el.innerHTML = `<div class="pick">${m.name}</div><div class="rm">${m.desc}</div>`;
+      el.onclick = () => {
+        currentLine = {id:m.id, name:m.name, model:m.id, type:'oai', color:'#3b82f6', desc:m.desc};
+        document.getElementById('chipModel').textContent = `Модель: \${m.name}`;
+        closeSheet();
+      };
+      list.appendChild(el);
+    });
+  }
+
+  function closeSheet() { document.getElementById('sheet').hidden = true; }
+  function closeDialog() { document.getElementById('dialog').hidden = true; }
+
+  function escapeHtml(text) {
+    if(!text) return '';
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Инициализация сводки (заглушка, так как парсинг плана сложный)
+  function renderSummary() {
+    const sumEl = document.getElementById('summary');
+    sumEl.innerHTML = '<div class="note">Здесь будет пошаговый план решения задачи</div>';
+    // В реальном проекте тут нужно парсить ответ модели на наличие шагов
+  }
+
+  // Запуск
+  init();
 </script>
 </body>
 </html>
