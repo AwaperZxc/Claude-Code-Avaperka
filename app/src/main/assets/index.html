@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; }
-  body { background:#1a1915; color:#e8e6e1; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; display:flex; flex-direction:column; }
+  html { height:100%; }
+  /* Каркас жёстко зафиксирован — не зависит от клавиатуры */
+  body { position:fixed; inset:0; height:100%; height:100dvh; background:#1a1915; color:#e8e6e1; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
 
-  .top { display:flex; justify-content:space-between; align-items:center; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); }
+  .top { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); }
   .top .icon { width:44px; height:44px; border-radius:50%; background:#2b2a26; display:flex; align-items:center; justify-content:center; font-size:18px; color:#e8e6e1; border:none; }
 
-  #agentStatus { margin:0 auto 8px; padding:10px 20px; border-radius:22px; background:#2f2d28; font-size:13px; color:#b0aca3; text-align:center; line-height:1.5; max-width:92%; border:none; cursor:pointer; }
+  #agentStatus { flex-shrink:0; margin:0 auto 8px; padding:10px 20px; border-radius:22px; background:#2f2d28; font-size:13px; color:#b0aca3; text-align:center; line-height:1.5; max-width:92%; border:none; cursor:pointer; }
   #agentStatus:active { background:#3a3831; }
   #agentStatus .ok { color:#7bc47f; }
   #agentStatus .bad { color:#e07b5a; }
@@ -19,15 +20,16 @@
   @keyframes blink { 0%,100% { opacity:.3; } 50% { opacity:1; } }
   #agentStatus .wait { color:#d97757; animation:blink 1s infinite; display:inline-block; }
 
-  #greet { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 24px; }
-  #greet h1 { font-size:26px; font-weight:400; color:#e8e6e1; margin-bottom:20px; }
+  #greet { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 24px; gap:16px; }
+  #greet h1 { font-size:26px; font-weight:400; color:#e8e6e1; }
+  #greet svg { width:96px; height:96px; flex-shrink:0; }
 
-  .plan-badge { display:inline-flex; align-items:center; gap:8px; padding:10px 20px; border-radius:20px; background:#2e261c; font-size:13px; color:#b0aca3; }
-  .plan-badge .check-icon { width:10px; height:10px; border-radius:50%; background:#d97757; display:inline-block; vertical-align:middle; }
+  .plan-badge { display:inline-flex; align-items:center; gap:8px; padding:10px 20px; border-radius:20px; background:#2e261c; font-size:13px; color:#b0aca3; flex-shrink:0; }
+  .plan-badge .check-icon { width:10px; height:10px; border-radius:50%; background:#d97757; display:inline-block; flex-shrink:0; }
   .plan-badge .text { color:#f0e6da; }
   .plan-badge .text b { color:#d97757; }
 
-  #chat { flex:1; overflow-y:auto; padding:16px 20px; display:none; flex-direction:column; gap:12px; }
+  #chat { flex:1; min-height:0; overflow-y:auto; padding:16px 20px; display:none; flex-direction:column; gap:12px; }
   .msg { max-width:80%; padding:12px 16px; border-radius:16px; font-size:15px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
   .user { align-self:flex-end; background:#39352d; color:#f0efe9; }
   .bot { align-self:flex-start; color:#e8e6e1; background:#26251f; }
@@ -42,22 +44,33 @@
   @keyframes pulse { 0%,100% { opacity:.3; } 50% { opacity:1; } }
   @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
 
-  .inputbar { margin:0 16px 12px; background:#26251f; border-radius:24px; padding:14px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .inputbar input { flex:1; background:transparent; border:none; outline:none; color:#e8e6e1; font-size:16px; padding:10px; box-sizing:border-box; }
+  .inputbar { flex-shrink:0; margin:0 16px 12px; background:#26251f; border-radius:24px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+  .inputbar input { width:100%; background:transparent; border:none; outline:none; color:#e8e6e1; font-size:16px; }
   .inputbar input::placeholder { color:#8a867c; }
+  .inputbar .row { display:flex; align-items:center; gap:10px; }
+  .addBtn { width:40px; height:40px; border-radius:50%; background:#2f2d28; border:none; color:#b0aca3; font-size:18px; line-height:1; flex-shrink:0; }
+  .chip { padding:10px 16px; border-radius:20px; background:#2f2d28; color:#b0aca3; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+  .micBtn { width:44px; height:44px; border-radius:50%; background:#2f2d28; border:none; color:#e8e6e1; font-size:20px; flex-shrink:0; }
+  .send { width:48px; height:48px; border-radius:50%; background:#f0e6da; border:none; color:#26251f; font-size:22px; flex-shrink:0; }
+  .send:active { transform:scale(.88); }
+  .send.busy { animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
 
-  .addBtn { width:40px; height:40px; border-radius:50%; background:#2f2d28; border:none; color:#b0aca3; font-size:18px; line-height:1; cursor:pointer; }
-
-  .chip { padding:10px 16px; border-radius:20px; background:#2f2d28; color:#b0aca3; font-size:13px; display:inline-flex; align-items:center; gap:6px; }
-
-  .micBtn { width:44px; height:44px; border-radius:50%; background:#2f2d28; border:none; color:#e8e6e1; font-size:20px; line-height:1; cursor:pointer; }
-
-  .send { width:48px; height:48px; border-radius:50%; background:#f0e6da; border:none; color:#26251f; font-size:22px; line-height:1; cursor:pointer; }
-  .send:active { transform:scale(0.88); }
-
-  .nav { display:flex; justify-content:space-around; padding:14px 8px 24px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
+  .nav { flex-shrink:0; display:flex; justify-content:space-around; padding:14px 8px 24px; padding-bottom:calc(24px + env(safe-area-inset-bottom)); }
   .nav .tab { width:56px; height:44px; border-radius:22px; display:flex; align-items:center; justify-content:center; color:#b0aca3; background:none; border:none; font-size:18px; }
   .nav .tab.active { background:#2b2a26; color:#e8e6e1; }
+
+  /* Терминал */
+  #term { flex:1; min-height:0; display:none; flex-direction:column; background:#12110f; }
+  #termOut { flex:1; min-height:0; overflow-y:auto; padding:14px 16px; font-family:Menlo,Consolas,monospace; font-size:13px; line-height:1.5; color:#c9c4b8; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #termOut .tcmd { color:#e8e6e1; }
+  #termOut .terr { color:#e07b5a; }
+  #termOut .tsys { color:#b0aca3; }
+  #termBar { flex-shrink:0; display:flex; align-items:center; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid #2a2925; background:#1a1915; }
+  #termBar .ps1 { color:#7bc47f; font-family:Menlo,Consolas,monospace; font-size:13px; }
+  #termIn { flex:1; min-width:0; background:transparent; border:none; outline:none; color:#e8e6e1; font-family:Menlo,Consolas,monospace; font-size:13px; }
+  #termIn::placeholder { color:#8a867c; }
+  #termClear { background:none; border:none; color:#b0aca3; font-size:16px; padding:6px; }
 
   #drawer { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; z-index:10; }
   #drawer .panel { position:absolute; left:0; top:0; bottom:0; width:70%; background:#22211d; padding:24px 16px; animation:slideIn .3s ease both; }
@@ -87,6 +100,13 @@
   .qbtn.primary { background:#d97757; color:#fff; font-weight:600; }
   .qbtn.dim { background:#2f2d28; color:#e8e6e1; }
   #quickHint { font-size:12px; color:#b0aca3; min-height:16px; margin:4px 0 8px; }
+
+  /* Режим «клавиатура открыта»: каркас стабилен, содержимое компактно */
+  body.kb .nav { display:none; }
+  body.kb #greet { justify-content:flex-start; padding-top:8px; gap:8px; }
+  body.kb #greet svg { display:none; }
+  body.kb #greet h1 { font-size:18px; }
+  body.kb #agentStatus { padding:7px 14px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -102,7 +122,7 @@
   <button id="agentStatus"><span class="wait">●</span> Проверяю подключение...</button>
 
   <div id="greet">
-    <svg width="130" height="130" viewBox="0 0 100 100" style="margin-bottom:24px;">
+    <svg viewBox="0 0 100 100">
       <g fill="#d97757">
         <rect x="46" y="8" width="8" height="84" rx="4"/>
         <rect x="46" y="8" width="8" height="84" rx="4" transform="rotate(30 50 50)"/>
@@ -120,11 +140,22 @@
 
   <div id="chat"></div>
 
-  <div class="inputbar">
+  <!-- Терминал -->
+  <div id="term">
+    <div id="termOut"><span class="tsys">Терминал Avaperka. Мост должен быть запущен в Termux: node ~/termux-bridge.js</span></div>
+    <div id="termBar">
+      <span class="ps1">$</span>
+      <input id="termIn" placeholder="команда..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="termClear">🧹</button>
+      <button class="send" id="termSend" style="width:40px;height:40px;font-size:18px;">↑</button>
+    </div>
+  </div>
+
+  <div id="chatInputWrap" class="inputbar">
     <input id="input" placeholder="Спросить Claude Code - Avaperka" autocomplete="off">
     <div class="row">
       <button class="addBtn" id="addBtn">+</button>
-      <div class="chip" id="chipModel">qwen3.7-max</div>
+      <div class="chip" id="chipModel">Выбран: Claude Code - Avaperka</div>
       <button class="micBtn" id="micBtn">🎙</button>
       <button class="send" id="send">↑</button>
     </div>
@@ -133,7 +164,7 @@
   <div class="nav">
     <button class="tab active" data-tab="chat">💬</button>
     <button class="tab" data-tab="files">📁</button>
-    <button class="tab" data-tab="code">&lt;/&gt;</button>
+    <button class="tab" data-tab="term">&lt;/&gt;</button>
     <button class="tab" data-tab="docs">📄</button>
   </div>
 
@@ -177,6 +208,9 @@
       <label style="font-size:13px;color:#b0aca3;">Модель
         <input id="inpModel" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a3831;background:#1a1915;color:#e8e6e1;">
       </label>
+      <label style="font-size:13px;color:#b0aca3;">Мост терминала
+        <input id="inpBridge" placeholder="http://127.0.0.1:3002" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a3831;background:#1a1915;color:#e8e6e1;">
+      </label>
       <div id="cfgStatus" style="font-size:13px;color:#b0aca3;min-height:16px;"></div>
       <button id="testCfgBtn" style="padding:12px;border-radius:10px;border:none;background:#2f2d28;color:#e8e6e1;">Проверить соединение</button>
       <button id="saveCfgBtn" style="padding:12px;border-radius:10px;border:none;background:#d97757;color:#fff;font-weight:600;">Сохранить</button>
@@ -188,6 +222,7 @@
 function cfgUrl()   { return (localStorage.getItem("cfg_url") || "http://127.0.0.1:3001").replace(/\/+$/, ""); }
 function cfgKey()   { return localStorage.getItem("cfg_key") || ""; }
 function cfgModel() { return localStorage.getItem("cfg_model") || "auto:avaper"; }
+function cfgBridge(){ return (localStorage.getItem("cfg_bridge") || "http://127.0.0.1:3002").replace(/\/+$/, ""); }
 
 const greetings = ["Привет! Чем помочь?", "На связи. Что делаем?", "Вечер. Что делаем?"];
 document.getElementById("greetText").textContent = greetings[Math.floor(Math.random()*greetings.length)];
@@ -199,6 +234,8 @@ const greet = document.getElementById("greet");
 const drawer = document.getElementById("drawer");
 const toast = document.getElementById("toast");
 const quick = document.getElementById("quick");
+const term = document.getElementById("term");
+const chatInputWrap = document.getElementById("chatInputWrap");
 let history = [];
 let toastTimer = null;
 let allModels = [];
@@ -216,6 +253,7 @@ function refreshChip() {
 refreshChip();
 
 function bubble(node) {
+  if (term.style.display === "flex") switchTab("chat");
   greet.style.display = "none";
   chat.style.display = "flex";
   chat.appendChild(node);
@@ -276,6 +314,69 @@ async function send() {
 sendBtn.onclick = send;
 input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
 
+// ===== Переключение вкладок =====
+function switchTab(name) {
+  document.querySelectorAll(".nav .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  chat.style.display = (name === "chat") ? "flex" : "none";
+  term.style.display = (name === "term") ? "flex" : "none";
+  chatInputWrap.style.display = (name === "term") ? "none" : "flex";
+  if (name !== "chat") greet.style.display = "none";
+  else if (chat.children.length === 0) greet.style.display = "flex";
+  if (name === "term") setTimeout(() => document.getElementById("termIn").focus(), 100);
+}
+
+// ===== Терминал =====
+const termOut = document.getElementById("termOut");
+const termIn = document.getElementById("termIn");
+let termHist = [];
+let termHistPos = -1;
+
+function termPrint(text, cls) {
+  const s = document.createElement("span");
+  if (cls) s.className = cls;
+  s.textContent = text;
+  termOut.appendChild(s);
+  termOut.appendChild(document.createTextNode("\n"));
+  termOut.scrollTop = termOut.scrollHeight;
+}
+
+async function runTerm() {
+  const cmd = termIn.value.trim();
+  if (!cmd) return;
+  termIn.value = "";
+  termHist.push(cmd);
+  termHistPos = termHist.length;
+  termPrint("$ " + cmd, "tcmd");
+  try {
+    const r = await fetch(cfgBridge() + "/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cmd })
+    });
+    const j = await r.json();
+    if (j.out && j.out.trim()) termPrint(j.out);
+  } catch (e) {
+    termPrint("Мост недоступен (" + e.message + "). Запусти в Termux: node ~/termux-bridge.js", "terr");
+  }
+}
+
+termIn.addEventListener("keydown", e => {
+  if (e.key === "Enter") { runTerm(); }
+  else if (e.key === "ArrowUp") {
+    if (termHistPos > 0) { termHistPos--; termIn.value = termHist[termHistPos] || ""; }
+    e.preventDefault();
+  } else if (e.key === "ArrowDown") {
+    if (termHistPos < termHist.length) { termHistPos++; termIn.value = termHist[termHistPos] || ""; }
+    e.preventDefault();
+  }
+});
+document.getElementById("termSend").onclick = runTerm;
+document.getElementById("termClear").onclick = () => {
+  termOut.innerHTML = "";
+  termPrint("Терминал очищен", "tsys");
+};
+
+// ===== Индикатор агента =====
 async function updateAgentStatus() {
   const el = document.getElementById("agentStatus");
   const model = cfgModel();
@@ -289,9 +390,22 @@ async function updateAgentStatus() {
   }
 }
 
+// ===== Стабильный каркас при клавиатуре =====
+const vv = window.visualViewport;
+if (vv) {
+  const applyKb = () => {
+    const open = vv.height < window.innerHeight * 0.8;
+    document.body.classList.toggle("kb", open);
+  };
+  vv.addEventListener("resize", applyKb);
+  applyKb();
+}
+
+// ===== Быстрая панель =====
 function openQuick() {
   document.getElementById("qUrl").value = cfgUrl();
   document.getElementById("qKey").value = cfgKey();
+  document.getElementById("quickHint").textContent = "";
   document.getElementById("modelSearch").value = "";
   quick.style.display = "block";
   loadModels();
@@ -378,8 +492,7 @@ document.getElementById("clearChat").onclick = () => {
   history = [];
   chat.innerHTML = "";
   chat.style.display = "none";
-  greet.style.display = "flex";
-  drawer.style.display = "none";
+  switchTab("chat");
   showToast("Чат очищен");
 };
 
@@ -388,6 +501,7 @@ document.getElementById("settingsBtn").onclick = () => {
   document.getElementById("inpUrl").value = cfgUrl();
   document.getElementById("inpKey").value = cfgKey();
   document.getElementById("inpModel").value = cfgModel();
+  document.getElementById("inpBridge").value = cfgBridge();
   document.getElementById("cfgStatus").textContent = "";
   document.getElementById("settings").style.display = "flex";
 };
@@ -397,6 +511,7 @@ document.getElementById("saveCfgBtn").onclick = () => {
   localStorage.setItem("cfg_url", u || "http://127.0.0.1:3001");
   localStorage.setItem("cfg_key", document.getElementById("inpKey").value.trim());
   localStorage.setItem("cfg_model", document.getElementById("inpModel").value.trim());
+  localStorage.setItem("cfg_bridge", document.getElementById("inpBridge").value.trim().replace(/\/+$/, "") || "http://127.0.0.1:3002");
   refreshChip();
   updateAgentStatus();
   document.getElementById("cfgStatus").textContent = "Сохранено ✓";
@@ -427,11 +542,12 @@ document.getElementById("aboutBtn").onclick = () => {
 document.getElementById("searchBtn").onclick = () => input.focus();
 document.getElementById("profileBtn").onclick = () => showToast("Профиль пока в разработке");
 document.getElementById("micBtn").onclick = () => showToast("Микрофон пока не подключён");
+document.getElementById("addBtn").onclick = () => showToast("Вложения пока в разработке");
 
 document.querySelectorAll(".nav .tab").forEach(tab => {
   tab.onclick = () => {
-    if (tab.dataset.tab === "chat") return;
-    showToast("Раздел в разработке");
+    if (tab.dataset.tab === "files" || tab.dataset.tab === "docs") { showToast("Раздел в разработке"); return; }
+    switchTab(tab.dataset.tab);
   };
 });
 </script>
