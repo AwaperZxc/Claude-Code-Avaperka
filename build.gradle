@@ -1,3 +1,19 @@
 plugins {
-    id 'com.android.application' version '8.2.0' apply false
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.avaperka.code'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.avaperka.code"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+}
+
+dependencies {
 }
