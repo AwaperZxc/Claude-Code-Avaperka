@@ -11,14 +11,13 @@
   .top { flex-shrink:0; display:flex; justify-content:space-between; align-items:center; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); }
   .top .icon { width:44px; height:44px; border-radius:50%; background:#2b2a26; display:flex; align-items:center; justify-content:center; font-size:18px; color:#e8e6e1; border:none; }
 
-  #agentStatus { flex-shrink:0; margin:0 auto 8px; padding:10px 20px; border-radius:22px; background:#2f2d28; font-size:13px; color:#b0aca3; text-align:center; line-height:1.5; max-width:92%; border:none; cursor:pointer; }
-  #agentStatus:active { background:#3a3831; }
-  #agentStatus .ok { color:#7bc47f; }
-  #agentStatus .bad { color:#e07b5a; }
-  #agentStatus .lite { color:#e0a35a; }
-  #agentStatus .name { color:#e8e6e1; font-weight:600; }
+  #status { flex-shrink:0; margin:0 auto 8px; padding:10px 20px; border-radius:22px; background:#2f2d28; font-size:13px; color:#b0aca3; text-align:center; line-height:1.5; max-width:92%; border:none; cursor:pointer; }
+  #status .ok { color:#7bc47f; }
+  #status .bad { color:#e07b5a; }
+  #status .lite { color:#e0a35a; }
+  #status .name { color:#e8e6e1; font-weight:600; }
   @keyframes blink { 0%,100% { opacity:.3; } 50% { opacity:1; } }
-  #agentStatus .wait { color:#d97757; animation:blink 1s infinite; display:inline-block; }
+  #status .wait { color:#d97757; animation:blink 1s infinite; display:inline-block; }
 
   #greet { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 24px; gap:16px; }
   #greet h1 { font-size:26px; font-weight:400; color:#e8e6e1; }
@@ -51,9 +50,8 @@
   .inputbar input::placeholder { color:#8a867c; }
   .inputbar .row { display:flex; align-items:center; gap:10px; }
   .addBtn { width:40px; height:40px; border-radius:50%; background:#2f2d28; border:none; color:#b0aca3; font-size:18px; line-height:1; flex-shrink:0; }
-  .chip { padding:10px 16px; border-radius:20px; background:#2f2d28; color:#b0aca3; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; border:none; text-align:left; }
+  .chip { padding:10px 14px; border-radius:20px; background:#2f2d28; color:#b0aca3; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; border:none; text-align:left; }
   .chip.on { background:#33291f; color:#d97757; font-weight:600; }
-  .chip.lite-on { background:#332e1f; color:#e0a35a; font-weight:600; }
   .micBtn { width:44px; height:44px; border-radius:50%; background:#2f2d28; border:none; color:#e8e6e1; font-size:20px; flex-shrink:0; }
   .send { width:48px; height:48px; border-radius:50%; background:#f0e6da; border:none; color:#26251f; font-size:22px; flex-shrink:0; }
   .send:active { transform:scale(.88); }
@@ -64,18 +62,20 @@
   .nav .tab { width:56px; height:44px; border-radius:22px; display:flex; align-items:center; justify-content:center; color:#b0aca3; background:none; border:none; font-size:18px; }
   .nav .tab.active { background:#2b2a26; color:#e8e6e1; }
 
-  /* Вкладка подключений */
-  #conn { flex:1; min-height:0; display:none; flex-direction:column; overflow-y:auto; padding:8px 16px 16px; gap:10px; }
-  #conn h3 { color:#b0aca3; font-size:13px; font-weight:600; margin:6px 2px 0; text-transform:uppercase; letter-spacing:.08em; }
-  .profile { background:#2b2a26; border:1px solid #3a3831; border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:6px; }
-  .profile.active { border-color:#d97757; background:#33291f; }
-  .profile .pname { font-size:15px; font-weight:600; color:#e8e6e1; }
-  .profile .purl { font-size:12px; color:#b0aca3; overflow-wrap:anywhere; }
-  .profile .pmodel { font-size:12px; color:#d97757; }
-  .profile .prow { display:flex; gap:8px; margin-top:6px; }
-  .pbtn { flex:1; padding:9px; border-radius:10px; border:none; font-size:13px; background:#2f2d28; color:#e8e6e1; }
-  .pbtn.use { background:#d97757; color:#fff; font-weight:600; }
+  #providers { flex:1; min-height:0; display:none; flex-direction:column; overflow-y:auto; padding:8px 16px 16px; gap:10px; }
+  #providers h3 { color:#b0aca3; font-size:13px; font-weight:600; margin:6px 2px 0; text-transform:uppercase; letter-spacing:.08em; }
+  .card { background:#22211d; border:1px solid transparent; border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:6px; flex-shrink:0; }
+  .card.active { border-color:#d97757; background:#2a241d; }
+  .card .crow { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .card .pname { font-size:15px; font-weight:600; color:#e8e6e1; }
+  .card .pdesc { font-size:13px; color:#b0aca3; line-height:1.5; }
+  .card .purl { font-size:12px; color:#8a867c; overflow-wrap:anywhere; }
+  .check-svg { flex-shrink:0; }
+  .pbtn { padding:9px 14px; border-radius:12px; border:none; background:#2f2d28; color:#e8e6e1; font-size:13px; }
+  .pbtn.primary { background:#d97757; color:#fff; font-weight:600; }
   .pbtn.del { background:#3a2620; color:#e07b5a; }
+  .prow2 { display:flex; gap:8px; margin-top:6px; }
+  .prow2 .pbtn { flex:1; }
   .empty-note { font-size:13px; color:#b0aca3; padding:10px 4px; line-height:1.6; }
 
   #drawer { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; z-index:10; }
@@ -87,26 +87,22 @@
 
   #toast { position:fixed; left:50%; bottom:120px; transform:translateX(-50%); background:#39352d; color:#f0efe9; font-size:14px; padding:8px 16px; border-radius:16px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:10001; }
 
-  /* Панель выбора модели */
   #quick { display:none; position:fixed; left:0; right:0; bottom:0; z-index:10000; background:#22211d; border-radius:20px 20px 0 0; padding:20px 16px calc(20px + env(safe-area-inset-bottom)); max-height:75%; overflow-y:auto; box-shadow:0 -8px 30px rgba(0,0,0,.5); animation:slideUp .25s ease both; }
   @keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
   #quick h3 { color:#b0aca3; font-size:13px; font-weight:600; margin:0 0 10px; text-transform:uppercase; letter-spacing:.08em; }
   #modelSearch { width:100%; padding:11px 14px; border-radius:12px; border:1px solid #3a3831; background:#1a1915; color:#e8e6e1; font-size:14px; margin-bottom:10px; outline:none; }
-  #modelSearch::placeholder { color:#8a867c; }
   #modelSearch:focus { border-color:#d9775788; }
   #customRow { display:flex; gap:8px; margin-bottom:12px; }
   #customModel { flex:1; padding:11px 14px; border-radius:12px; border:1px solid #3a3831; background:#1a1915; color:#e8e6e1; font-size:14px; outline:none; }
   #addCustom { padding:11px 16px; border-radius:12px; border:none; background:#d97757; color:#fff; font-weight:600; font-size:13px; }
-  #modelList { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  #modelList { display:flex; flex-direction:column; gap:6px; }
   #modelList .m { text-align:left; background:#2b2a26; border:1px solid #3a3831; color:#e8e6e1; font-size:14px; padding:12px 14px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; }
   #modelList .m.active { border-color:#d97757; background:#33291f; }
   #modelList .m .check { color:#d97757; font-weight:700; }
-  #modelList .m:active { background:#3a3831; }
   #modelEmpty { font-size:13px; color:#b0aca3; padding:8px 2px; }
-  .qbtn { padding:11px; border-radius:10px; border:none; width:100%; font-size:14px; }
+  .qbtn { padding:11px; border-radius:10px; border:none; width:100%; font-size:14px; margin-top:10px; }
   .qbtn.dim { background:#2f2d28; color:#e8e6e1; }
 
-  /* Диалог добавления подключения */
   #addDlg { display:none; position:fixed; inset:0; z-index:10002; background:rgba(0,0,0,.6); align-items:center; justify-content:center; }
   #addDlg .box { background:#22211d; padding:20px; border-radius:16px; width:88%; max-width:420px; display:flex; flex-direction:column; gap:12px; }
   #addDlg label { font-size:13px; color:#b0aca3; }
@@ -117,7 +113,7 @@
   body.kb #greet { justify-content:flex-start; padding-top:8px; gap:8px; }
   body.kb #greet svg { display:none; }
   body.kb #greet h1 { font-size:18px; }
-  body.kb #agentStatus { padding:7px 14px; font-size:12px; }
+  body.kb #status { padding:7px 14px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -130,7 +126,7 @@
     </div>
   </div>
 
-  <button id="agentStatus"><span class="wait">●</span> Проверяю подключение...</button>
+  <button id="status"><span class="wait">●</span> Проверяю...</button>
 
   <div id="greet">
     <svg viewBox="0 0 100 100">
@@ -151,64 +147,61 @@
 
   <div id="chat"></div>
 
-  <!-- Вкладка подключений -->
-  <div id="conn">
-    <h3>МОИ ПОДКЛЮЧЕНИЯ</h3>
-    <div id="profileList"></div>
-    <button class="pbtn use" id="addProfileBtn" style="margin-top:4px;">+ Добавить сервер</button>
-    <div class="empty-note">Подходит любой локальный или удалённый сервер с OpenAI-совместимым API: LM Studio, Ollama, llama.cpp, freellmapi и другие. Добавляй сколько нужно и переключайся в один тап.</div>
+  <!-- Провайдеры -->
+  <div id="providers">
+    <h3>БЕСПЛАТНЫЕ · РАБОТАЮТ СРАЗУ</h3>
+    <div id="freeList"></div>
+    <h3>СВОИ</h3>
+    <div id="ownList"></div>
+    <div class="card">
+      <div class="pname">Добавить свой API</div>
+      <div class="pdesc">Адрес, ключ и модели: прокси, LM Studio, Ollama или что угодно совместимое</div>
+      <button class="pbtn primary" id="btnAdd" style="margin-top:6px;">Добавить</button>
+    </div>
+    <div class="empty-note">Бесплатные модели работают сразу после установки — ключ не нужен. Свои серверы добавляй отдельно и переключайся в один тап.</div>
   </div>
 
   <div id="chatInputWrap" class="inputbar">
-    <input id="input" placeholder="Спросить или поручить агенту..." autocomplete="off">
+    <input id="input" placeholder="Спросить..." autocomplete="off">
     <div class="row">
       <button class="addBtn" id="addBtn">+</button>
-      <button class="chip" id="chipAgent">🤖 Агент: выкл</button>
+      <button class="chip" id="chipModel">Модель</button>
       <button class="micBtn" id="micBtn">🎙</button>
       <button class="send" id="send">↑</button>
-    </div>
-    <div class="row" style="margin-top:-4px;">
-      <button class="chip" id="chipModel">Модель</button>
-      <button class="chip" id="chipLite" style="flex:0 0 auto;">🧩 Lite: вкл</button>
     </div>
   </div>
 
   <div class="nav">
     <button class="tab active" data-tab="chat">💬</button>
-    <button class="tab" data-tab="conn">🔌</button>
-    <button class="tab" data-tab="models">🧠</button>
-    <button class="tab" data-tab="docs">📄</button>
+    <button class="tab" data-tab="providers">🔌</button>
   </div>
 
   <div id="drawer">
     <div class="panel">
       <h3>Меню</h3>
       <button class="item" id="clearChat">🧹 Очистить чат</button>
-      <button class="item" id="liteBtn">🧩 Lite-агент: вкл</button>
       <button class="item" id="aboutBtn">ℹ О приложении</button>
     </div>
   </div>
 
   <div id="toast"></div>
 
-  <!-- Панель моделей активного подключения -->
   <div id="quick">
     <h3 id="quickTitle">МОДЕЛИ</h3>
     <input id="modelSearch" placeholder="Поиск модели..." autocomplete="off">
     <div id="customRow">
-      <input id="customModel" placeholder="Своя модель, напр. qwen2.5:7b">
+      <input id="customModel" placeholder="Своя модель, напр. gemma2:2b">
       <button id="addCustom">Добавить</button>
     </div>
-    <div id="modelList">Загружаю список моделей...</div>
+    <div id="modelList"></div>
     <button class="qbtn dim" id="qClose">Закрыть</button>
   </div>
 
-  <!-- Диалог добавления сервера -->
   <div id="addDlg">
     <div class="box">
       <h3 style="margin:0;font-size:15px;">НОВОЕ ПОДКЛЮЧЕНИЕ</h3>
-      <label>Название (любое)
-        <input id="aName" placeholder="Мой локальный сервер">
+      <label>Название
+        <input id="aName" placeholder="Мой Ollama">
       </label>
       <label>Адрес сервера
         <input id="aUrl" placeholder="http://192.168.1.50:1234/v1">
@@ -216,33 +209,51 @@
       <label>API-ключ (если нужен)
         <input id="aKey" type="password" placeholder="необязательно">
       </label>
-      <label>Модель по умолчанию
-        <input id="aModel" placeholder="подтянется сама, если оставить пустым">
-      </label>
       <div class="hint" id="aHint"></div>
-      <button class="pbtn use" id="aSave">Проверить и добавить</button>
+      <button class="pbtn primary" id="aSave">Проверить и добавить</button>
       <button class="pbtn" id="aCancel">Отмена</button>
     </div>
   </div>
 
 <script>
-// ===== Профили подключений =====
-function getProfiles() {
-  try { return JSON.parse(localStorage.getItem("profiles") || "[]"); } catch (e) { return []; }
-}
+// ===== Хранилище профилей =====
+function getProfiles() { try { return JSON.parse(localStorage.getItem("profiles") || "[]"); } catch (e) { return []; } }
 function saveProfiles(p) { localStorage.setItem("profiles", JSON.stringify(p)); }
 function activeId() { return localStorage.getItem("cfg_active"); }
-function activeProfile() {
-  const list = getProfiles();
-  return list.find(p => p.id === activeId()) || list[0] || null;
-}
-function cur() { return activeProfile() || { name:"Нет подключения", url:"", key:"", model:"" }; }
-function agentOn() { return localStorage.getItem("cfg_agent") === "1"; }
-function liteOn()  { return localStorage.getItem("cfg_lite") !== "0"; }
+function setActive(id) { localStorage.setItem("cfg_active", id); }
+function activeProfile() { const l = getProfiles(); return l.find(p => p.id === activeId()) || l[0] || null; }
+function liteOn() { return localStorage.getItem("cfg_lite") !== "0"; }
 let apiUp = null;
 
-const AGENT_SYSTEM =
-"Ты — полезный ассистент пользователя. Отвечай по-русски, кратко и по делу.";
+// Встроенные бесплатные провайдеры: ключ не нужен
+const FREE_PRESETS = [
+  {
+    id: "free-pollinations",
+    built_in: true,
+    name: "Pollinations · бесплатно",
+    desc: "Открытый шлюз: Gemma, Qwen, Llama, Mistral и другие открытые модели. Без ключа и регистрации.",
+    url: "https://text.pollinations.ai/openai",
+    key: "",
+    modelsUrl: "https://text.pollinations.ai/models",
+    fallbackModels: ["openai", "mistral", "qwen-coder", "llama", "gemini", "deepseek"]
+  }
+];
+
+function ensurePresets() {
+  let profiles = getProfiles();
+  let changed = false;
+  FREE_PRESETS.forEach(fp => {
+    if (!profiles.find(p => p.id === fp.id)) {
+      profiles.push({ id: fp.id, name: fp.name, desc: fp.desc, url: fp.url, key: "", modelsUrl: fp.modelsUrl, fallbackModels: fp.fallbackModels, model: fp.fallbackModels[0], built_in: true });
+      changed = true;
+    }
+  });
+  if (changed) saveProfiles(profiles);
+  if (!activeId() || !profiles.find(p => p.id === activeId())) setActive(profiles[0].id);
+}
+ensurePresets();
+
+function cur() { return activeProfile() || { name:"—", url:"", key:"", model:"" }; }
 
 const greetings = ["Привет! Чем помочь?", "На связи. Что делаем?", "Вечер. Что делаем?"];
 document.getElementById("greetText").textContent = greetings[Math.floor(Math.random()*greetings.length)];
@@ -254,13 +265,14 @@ const greet = document.getElementById("greet");
 const drawer = document.getElementById("drawer");
 const toast = document.getElementById("toast");
 const quick = document.getElementById("quick");
-const connView = document.getElementById("conn");
+const providersView = document.getElementById("providers");
 const chatInputWrap = document.getElementById("chatInputWrap");
 let history = [];
 let toastTimer = null;
 let allModels = [];
 let customModels = JSON.parse(localStorage.getItem("custom_models") || "[]");
 
+function esc(s) { const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; }
 function showToast(text) {
   toast.textContent = text;
   toast.style.opacity = "1";
@@ -270,14 +282,7 @@ function showToast(text) {
 
 function refreshChips() {
   const p = cur();
-  const a = document.getElementById("chipAgent");
-  a.textContent = agentOn() ? "🤖 Агент: вкл" : "🤖 Агент: выкл";
-  a.classList.toggle("on", agentOn());
   document.getElementById("chipModel").textContent = p.model ? p.model : "Модель не выбрана";
-  const l = document.getElementById("chipLite");
-  l.textContent = liteOn() ? "🧩 Lite: вкл" : "🧩 Lite: выкл";
-  l.classList.toggle("lite-on", liteOn());
-  document.getElementById("liteBtn").textContent = "🧩 Lite-агент: " + (liteOn() ? "вкл" : "выкл");
 }
 refreshChips();
 
@@ -288,14 +293,12 @@ function bubble(node) {
   chat.scrollTop = chat.scrollHeight;
   return node;
 }
-
 function textBubble(text, cls) {
   const d = document.createElement("div");
   d.className = "msg " + (cls || "bot");
   d.textContent = text;
   return bubble(d);
 }
-
 function liteBubble(text) {
   const d = document.createElement("div");
   d.className = "msg lite";
@@ -303,7 +306,6 @@ function liteBubble(text) {
   d.appendChild(document.createTextNode(text));
   return bubble(d);
 }
-
 function thinkingBubble(label) {
   const d = document.createElement("div");
   d.className = "thinking show";
@@ -311,56 +313,46 @@ function thinkingBubble(label) {
   return bubble(d);
 }
 
-function extractJSON(text) {
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  try { return JSON.parse(m[0]); } catch (e) { return null; }
+// ===== Запросы к активному провайдеру =====
+async function fetchModels(p) {
+  const mu = p.modelsUrl || (p.url.replace(/\/+$/, "") + "/models");
+  const r = await fetch(mu, { headers: p.key ? { "Authorization": "Bearer " + p.key } : {} });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  let ids = (Array.isArray(j) ? j : (j.data || [])).map(m => (typeof m === "string" ? m : m.id || m.name)).filter(Boolean);
+  if (!ids.length && p.fallbackModels) ids = p.fallbackModels.slice();
+  return ids;
 }
 
 async function callAPI(msgs) {
   const p = cur();
-  if (!p.url) throw new Error("не добавлено ни одного сервера");
+  if (!p.url) throw new Error("не выбран провайдер");
   const res = await fetch(p.url.replace(/\/+$/, "") + "/chat/completions", {
     method: "POST",
     headers: Object.assign({ "Content-Type": "application/json" }, p.key ? { "Authorization": "Bearer " + p.key } : {}),
-    body: JSON.stringify({ model: p.model, messages: msgs, stream: false })
+    body: JSON.stringify({ model: p.model || "openai", messages: msgs, stream: false })
   });
   const data = await res.json();
   if (!data.choices) {
     let m = "";
     if (data.error && data.error.message) m = data.error.message;
-    else if (data.details && Array.isArray(data.details)) m = data.details.map(d => d.message || JSON.stringify(d)).join(" | ");
     else m = JSON.stringify(data).slice(0, 300);
     throw new Error(m);
   }
   return data.choices[0].message.content || "";
 }
 
-// ===== Avaperka Lite: офлайн-помощник про приложение =====
+// ===== Lite =====
 const LITE_RULES = [
-  { re: /привет|здравств|хай|hello|hi/i,
-    fn: () => "Привет! Я Lite — встроенный помощник, работаю полностью офлайн. Могу рассказать про приложение, подсказать по подключениям и моделям. Напиши «что ты умеешь»." },
-  { re: /что ты умеешь|помощь|help/i,
-    fn: () => "Вот что подскажу без интернета:\n• как добавить свой сервер (вкладка 🔌)\n• как выбрать модель и добавить свою вручную\n• зачем нужен 🤖 Агент и Lite\n• общие советы по локальным моделям\nА ответы уровня «настоящего ИИ» даёт полная модель — подключи любой сервер с OpenAI-совместимым API." },
-  { re: /добавить сервер|подключени|новый сервер|как подключ/i,
-    fn: () => "Открой вкладку 🔌 внизу → «+ Добавить сервер» → впиши название, адрес (например http://192.168.1.50:1234/v1) и ключ, если он нужен. Приложение само проверит соединение. Добавленных серверов может быть сколько угодно — активный подсвечен оранжевым." },
-  { re: /модель|моделей|выбрать модель|своя модель/i,
-    fn: () => "Тапни по плашке модели под строкой ввода — откроется список с поиском. Если твоего сервера нет в списке (или список пуст), впиши имя модели вручную в поле «Своя модель» — например qwen2.5:7b — и добавь её." },
-  { re: /агент/i,
-    fn: () => "🤖 Агент — режим, в котором модель работает по цепочке: думает, вызывает инструменты, проверяет результат и отвечает. Нужен подключённый сервер. 🧩 Lite — мой офлайн-режим, подхватывает ответы, когда сервер недоступен." },
-  { re: /local|локальн|ollama|lm studio|llama|openai/i,
-    fn: () => "Подходит любой сервер с OpenAI-совместимым API. Частые адреса:\n• LM Studio: http://IP:1234/v1\n• Ollama: http://IP:11434/v1\n• llama.cpp: http://IP:8080/v1\nВместо IP — адрес машины, где крутится сервер. Ключ нужен только если сервер его требует." },
-  { re: /ошибк|не работает|не отвечает|проблем/i,
-    fn: () => "Частые причины:\n• сервер не запущен или не тот порт\n• адрес без /v1 (или с лишним путём)\n• ключ не совпадает\n• модель с таким именем на сервере нет\nПроверь подключение кнопкой в диалоге добавления — она покажет точную ошибку." },
-  { re: /спасибо|благодар/i,
-    fn: () => "Обращайся 🙂" }
+  { re: /привет|здравств|хай|hello|hi/i, fn: () => "Привет! Пока сервер не отвечает, я — Lite, встроенный помощник. Могу подсказать, как настроить провайдеров и модели. Напиши «что ты умеешь»." },
+  { re: /что ты умеешь|помощь|help/i, fn: () => "Подскажу:\n• бесплатные модели уже добавлены — выбери во вкладке 🔌\n• как добавить свой сервер (Ollama, LM Studio)\n• как вписать имя модели вручную\nПолноценные ответы даст выбранная модель, когда сервер ответит." },
+  { re: /бесплат|free|без ключ|pollinations/i, fn: () => "В приложении уже вшит бесплатный провайдер Pollinations: открытые модели без ключа и регистрации. Он выбран по умолчанию — просто пиши в чат. Свой сервер добавляется во вкладке 🔌 → «Добавить свой API»." },
+  { re: /модель|моделей|выбрать/i, fn: () => "Тапни по плашке модели под строкой ввода: откроется список с поиском. Модель можно и вписать вручную — например qwen-coder или gemma." },
+  { re: /спасибо|благодар/i, fn: () => "Обращайся 🙂" }
 ];
-
-async function liteAnswer(text) {
-  for (const rule of LITE_RULES) {
-    if (rule.re.test(text)) return await rule.fn();
-  }
-  return "Я офлайн-помощник и это не понял. Напиши «что ты умеешь» — покажу, с чем помогу. Полноценные ответы даст подключённая модель: вкладка 🔌.";
+function liteAnswer(text) {
+  for (const rule of LITE_RULES) if (rule.re.test(text)) return rule.fn();
+  return "Я офлайн-помощник и это не понял. Напиши «что ты умеешь». Полноценный ответ даст модель из вкладки 🔌 — бесплатные уже добавлены.";
 }
 
 // ===== Отправка =====
@@ -382,7 +374,7 @@ async function send() {
   } catch (e) {
     thinking.remove();
     if (liteOn()) {
-      liteBubble(await liteAnswer(text) + "\n\n(сервер не ответил: " + e.message.slice(0, 120) + ")");
+      liteBubble(await liteAnswer(text) + "\n\n(«" + cur().name + "» не ответил: " + e.message.slice(0, 120) + ")");
     } else {
       textBubble("Ошибка API: " + e.message, "err");
     }
@@ -390,121 +382,85 @@ async function send() {
     sendBtn.classList.remove("busy");
   }
 }
-
-// ===== Агентный цикл =====
-async function agentRun(userText) {
-  sendBtn.classList.add("busy");
-  const MAX_STEPS = 8;
-  try {
-    for (let step = 0; step < MAX_STEPS; step++) {
-      const msgs = [{ role:"system", content:AGENT_SYSTEM }, ...history];
-      const thinking = thinkingBubble(step === 0 ? "Размышляю..." : "Агент: шаг " + (step+1));
-      let reply;
-      try { reply = await callAPI(msgs); }
-      catch (e) {
-        thinking.remove();
-        if (liteOn()) { liteBubble("Модель недоступна (" + e.message.slice(0, 120) + "). Отвечает Lite.\n\n" + await liteAnswer(userText)); }
-        else { textBubble("Ошибка API: " + e.message, "err"); }
-        return;
-      }
-      thinking.remove();
-
-      const j = extractJSON(reply);
-      let answer = (j && typeof j.answer === "string") ? j.answer : reply;
-      textBubble(answer, "bot");
-      history.push({ role:"assistant", content:answer });
-      return;
-    }
-    textBubble("Агент дошёл до лимита шагов. Спроси продолжить, если нужно.", "err");
-  } finally {
-    sendBtn.classList.remove("busy");
-  }
-}
-
 sendBtn.onclick = send;
 input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
-
-document.getElementById("chipAgent").onclick = () => {
-  localStorage.setItem("cfg_agent", agentOn() ? "0" : "1");
-  refreshChips();
-  showToast(agentOn() ? "Агент включён" : "Агент выключен");
-};
-document.getElementById("chipLite").onclick = () => {
-  localStorage.setItem("cfg_lite", liteOn() ? "0" : "1");
-  refreshChips();
-  showToast(liteOn() ? "Lite включён" : "Lite выключен");
-};
 
 // ===== Вкладки =====
 function switchTab(name) {
   document.querySelectorAll(".nav .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
   chat.style.display = (name === "chat") ? "flex" : "none";
-  connView.style.display = (name === "conn") ? "flex" : "none";
-  chatInputWrap.style.display = (name === "conn") ? "none" : "flex";
+  providersView.style.display = (name === "providers") ? "flex" : "none";
+  chatInputWrap.style.display = (name === "providers") ? "none" : "flex";
   if (name !== "chat") greet.style.display = "none";
   else if (chat.children.length === 0) greet.style.display = "flex";
-  if (name === "conn") renderProfiles();
+  if (name === "providers") renderProviders();
 }
 
-// ===== Профили =====
-function renderProfiles() {
-  const list = document.getElementById("profileList");
+// ===== Список провайдеров =====
+const CHECK = '<svg class="check-svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="none" stroke="#d97757" stroke-width="1.6"/><path d="M7.5 12.3l3 3 6-6.5" stroke="#d97757" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function renderProviders() {
   const profiles = getProfiles();
-  list.innerHTML = "";
-  if (!profiles.length) {
-    list.innerHTML = "<div class='empty-note'>Пока ни одного сервера. Добавь первый — и модели подтянутся автоматически.</div>";
-    return;
-  }
+  const free = document.getElementById("freeList");
+  const own = document.getElementById("ownList");
+  free.innerHTML = "";
+  own.innerHTML = "";
+
   profiles.forEach(p => {
-    const d = document.createElement("div");
-    d.className = "profile" + (p.id === activeId() ? " active" : "");
-    d.innerHTML = "<div class='pname'>" + esc(p.name) + (p.id === activeId() ? " · активен" : "") + "</div>" +
-      "<div class='purl'>" + esc(p.url) + "</div>" +
-      "<div class='pmodel'>Модель: " + esc(p.model || "не выбрана") + "</div>";
+    const card = document.createElement("div");
+    card.className = "card" + (p.id === activeId() ? " active" : "");
+    let html = "<div class='crow'><div class='pname'>" + esc(p.name) + "</div>" + (p.id === activeId() ? CHECK : "") + "</div>";
+    if (p.desc) html += "<div class='pdesc'>" + esc(p.desc) + "</div>";
+    if (!p.built_in) html += "<div class='purl'>" + esc(p.url) + "</div>";
+    html += "<div class='pdesc'>Модель: " + esc(p.model || "не выбрана") + "</div>";
+    card.innerHTML = html;
+
     const row = document.createElement("div");
-    row.className = "prow";
+    row.className = "prow2";
     if (p.id !== activeId()) {
       const use = document.createElement("button");
-      use.className = "pbtn use"; use.textContent = "Подключиться";
+      use.className = "pbtn primary"; use.textContent = "Выбрать";
       use.onclick = () => {
-        localStorage.setItem("cfg_active", p.id);
-        refreshChips(); renderProfiles(); updateAgentStatus();
-        showToast("Подключение: " + p.name);
+        setActive(p.id);
+        refreshChips(); renderProviders(); updateStatus();
+        showToast("Провайдер: " + p.name);
         switchTab("chat");
       };
       row.appendChild(use);
     }
-    const edit = document.createElement("button");
-    edit.className = "pbtn"; edit.textContent = "Изменить";
-    edit.onclick = () => openAddDlg(p);
-    row.appendChild(edit);
-    const del = document.createElement("button");
-    del.className = "pbtn del"; del.textContent = "Удалить";
-    del.onclick = () => {
-      if (!confirm("Удалить «" + p.name + "»?")) return;
-      saveProfiles(getProfiles().filter(x => x.id !== p.id));
-      if (activeId() === p.id) localStorage.removeItem("cfg_active");
-      refreshChips(); renderProfiles(); updateAgentStatus();
-    };
-    row.appendChild(del);
-    d.appendChild(row);
-    list.appendChild(d);
+    const modelsBtn = document.createElement("button");
+    modelsBtn.className = "pbtn"; modelsBtn.textContent = "Модели";
+    modelsBtn.onclick = () => { setActive(p.id); refreshChips(); openQuick(); };
+    row.appendChild(modelsBtn);
+    if (!p.built_in) {
+      const del = document.createElement("button");
+      del.className = "pbtn del"; del.textContent = "Удалить";
+      del.onclick = () => {
+        if (!confirm("Удалить «" + p.name + "»?")) return;
+        saveProfiles(getProfiles().filter(x => x.id !== p.id));
+        if (activeId() === p.id) setActive(getProfiles()[0] ? getProfiles()[0].id : "");
+        refreshChips(); renderProviders(); updateStatus();
+      };
+      row.appendChild(del);
+    }
+    card.appendChild(row);
+    (p.built_in ? free : own).appendChild(card);
   });
+
+  if (!profiles.some(p => !p.built_in)) {
+    own.innerHTML = "<div class='empty-note'>Своих серверов пока нет. Добавь ниже — LM Studio, Ollama или любой совместимый API.</div>";
+  }
 }
 
-function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
-
-// ===== Диалог добавления/редактирования =====
-function openAddDlg(existing) {
-  document.getElementById("aName").value = existing ? existing.name : "";
-  document.getElementById("aUrl").value = existing ? existing.url : "";
-  document.getElementById("aKey").value = existing ? existing.key : "";
-  document.getElementById("aModel").value = existing ? existing.model : "";
+// ===== Диалог добавления =====
+function openAddDlg() {
+  document.getElementById("aName").value = "";
+  document.getElementById("aUrl").value = "";
+  document.getElementById("aKey").value = "";
   document.getElementById("aHint").textContent = "";
-  document.getElementById("addDlg").dataset.edit = existing ? existing.id : "";
   document.getElementById("addDlg").style.display = "flex";
 }
-document.getElementById("addProfileBtn").onclick = () => openAddDlg(null);
+document.getElementById("btnAdd").onclick = openAddDlg;
 document.getElementById("aCancel").onclick = () => document.getElementById("addDlg").style.display = "none";
 
 document.getElementById("aSave").onclick = async () => {
@@ -512,9 +468,7 @@ document.getElementById("aSave").onclick = async () => {
   const name = document.getElementById("aName").value.trim() || "Сервер";
   let url = document.getElementById("aUrl").value.trim().replace(/\/+$/, "");
   const key = document.getElementById("aKey").value.trim();
-  const model = document.getElementById("aModel").value.trim();
   if (!url) { hint.textContent = "Впиши адрес сервера"; return; }
-  // Автоподбор: если забыли /v1 — попробуем и так, и так
   const candidates = url.endsWith("/v1") ? [url] : [url + "/v1", url];
   hint.textContent = "Проверяю соединение...";
   let okUrl = null, models = [];
@@ -524,25 +478,14 @@ document.getElementById("aSave").onclick = async () => {
       if (r.ok) { const j = await r.json(); models = (j.data || []).map(m => m.id); okUrl = u; break; }
     } catch (e) {}
   }
-  if (!okUrl) {
-    hint.textContent = "Не достучался ни по " + candidates.join(", ни по ") + ". Проверь адрес и что сервер запущен.";
-    return;
-  }
-  const editId = document.getElementById("addDlg").dataset.edit;
-  let profiles = getProfiles();
-  let id;
-  if (editId) {
-    const p = profiles.find(x => x.id === editId);
-    Object.assign(p, { name, url: okUrl, key, model: model || p.model });
-    id = editId;
-  } else {
-    id = "p" + Date.now();
-    profiles.push({ id, name, url: okUrl, key, model: model || (models[0] || "") });
-  }
+  if (!okUrl) { hint.textContent = "Не достучался. Проверь адрес и что сервер запущен."; return; }
+  const profiles = getProfiles();
+  const id = "p" + Date.now();
+  profiles.push({ id, name, url: okUrl, key, model: models[0] || "" });
   saveProfiles(profiles);
-  localStorage.setItem("cfg_active", id);
+  setActive(id);
   document.getElementById("addDlg").style.display = "none";
-  refreshChips(); renderProfiles(); updateAgentStatus();
+  refreshChips(); renderProviders(); updateStatus();
   showToast("Подключено: " + name + " · моделей: " + models.length);
 };
 
@@ -561,33 +504,31 @@ function renderModels() {
   const list = document.getElementById("modelList");
   const q = document.getElementById("modelSearch").value.trim().toLowerCase();
   const p = cur();
-  const current = p.model;
   const all = allModels.concat(customModels.filter(c => !allModels.includes(c))).sort();
   const filtered = q ? all.filter(n => n.toLowerCase().includes(q)) : all;
   list.innerHTML = "";
   if (!filtered.length) {
     const e = document.createElement("div");
     e.id = "modelEmpty";
-    e.textContent = all.length ? "Ничего не нашлось по «" + q + "»" : "Список пуст. Добавь модель вручную выше или проверь сервер.";
+    e.textContent = all.length ? "Ничего не нашлось по «" + q + "»" : "Список пуст — впиши модель вручную выше.";
     list.appendChild(e);
     return;
   }
   filtered.forEach(name => {
     const b = document.createElement("button");
-    b.className = "m" + (name === current ? " active" : "");
-    b.innerHTML = "<span>" + esc(name) + "</span>" + (name === current ? "<span class='check'>✓</span>" : "");
+    b.className = "m" + (name === p.model ? " active" : "");
+    b.innerHTML = "<span>" + esc(name) + "</span>" + (name === p.model ? "<span class='check'>✓</span>" : "");
     b.onclick = () => {
       const profiles = getProfiles();
       const pr = profiles.find(x => x.id === activeId()) || profiles[0];
       if (pr) { pr.model = name; saveProfiles(profiles); }
-      refreshChips(); updateAgentStatus();
+      refreshChips(); updateStatus();
       showToast("Модель: " + name);
       closeQuick();
     };
     list.appendChild(b);
   });
 }
-
 document.getElementById("modelSearch").addEventListener("input", renderModels);
 
 document.getElementById("addCustom").onclick = () => {
@@ -599,63 +540,48 @@ document.getElementById("addCustom").onclick = () => {
   const pr = profiles.find(x => x.id === activeId()) || profiles[0];
   if (pr) { pr.model = v; saveProfiles(profiles); }
   document.getElementById("customModel").value = "";
-  refreshChips(); renderModels(); updateAgentStatus();
+  refreshChips(); renderModels(); updateStatus();
   showToast("Модель добавлена: " + v);
 };
 
 async function loadModels() {
   const list = document.getElementById("modelList");
   const p = cur();
-  if (!p.url) { list.innerHTML = "Сначала добавь сервер на вкладке 🔌."; return; }
-  list.innerHTML = "Загружаю список моделей...";
+  if (!p.url) { list.innerHTML = "<div id='modelEmpty'>Провайдер не выбран.</div>"; return; }
+  list.innerHTML = "<div id='modelEmpty'>Загружаю список моделей...</div>";
   try {
-    const r = await fetch(p.url + "/models", { headers: p.key ? { "Authorization": "Bearer " + p.key } : {} });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    allModels = (j.data || []).map(m => m.id);
+    allModels = await fetchModels(p);
     renderModels();
   } catch (e) {
-    allModels = [];
-    list.innerHTML = "Сервер не ответил: " + e.message + ". Можно добавить модель вручную выше.";
+    allModels = p.fallbackModels || [];
+    list.innerHTML = "<div id='modelEmpty'>Сервер не ответил: " + esc(e.message) + ". Показываю базовый список, можно вписать модель вручную.</div>";
+    renderModels();
   }
 }
 
-document.getElementById("agentStatus").onclick = () => {
-  if (quick.style.display === "block") { closeQuick(); return; }
-  switchTab("conn");
-};
-document.getElementById("chipModel").onclick = () => openQuick();
-document.getElementById("qClose").onclick = closeQuick;
-
-// ===== Индикатор =====
-async function updateAgentStatus() {
-  const el = document.getElementById("agentStatus");
+// ===== Статус =====
+async function updateStatus() {
+  const el = document.getElementById("status");
   const p = cur();
   if (!p.url) {
     apiUp = false;
-    el.innerHTML = "<span class='lite'>● Без сервера</span> · работает <span class='name'>Avaperka Lite</span> · добавь подключение на вкладке 🔌";
+    el.innerHTML = "<span class='lite'>● Без провайдера</span> · работает <span class='name'>Avaperka Lite</span>";
     return;
   }
   try {
-    const r = await fetch(p.url + "/models", { headers: p.key ? { "Authorization": "Bearer " + p.key } : {} });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    allModels = (j.data || []).map(m => m.id);
+    allModels = await fetchModels(p);
     apiUp = true;
-    el.innerHTML = "<span class='ok'>● Подключено</span> · <span class='name'>" + esc(p.name) + "</span> · модель: " + (p.model || "не выбрана") + " · моделей: " + allModels.length;
+    el.innerHTML = "<span class='ok'>● Подключено</span> · <span class='name'>" + esc(p.name) + "</span> · модель: " + esc(p.model || "—") + " · моделей: " + allModels.length;
   } catch (e) {
     apiUp = false;
-    el.innerHTML = liteOn()
-      ? "<span class='lite'>● Offline</span> · «" + esc(p.name) + "» не отвечает · работает <span class='name'>Avaperka Lite</span>"
-      : "<span class='bad'>● Нет подключения</span> · «" + esc(p.name) + "» не отвечает";
+    el.innerHTML = "<span class='lite'>● Offline</span> · «" + esc(p.name) + "» молчит · работает <span class='name'>Avaperka Lite</span>";
   }
 }
+document.getElementById("status").onclick = () => switchTab("providers");
+updateStatus().then(() => { if (apiUp === false && liteOn()) showToast("Бесплатные модели на связи — или отвечает Lite"); });
+setInterval(updateStatus, 30000);
 
-updateAgentStatus().then(() => {
-  if (apiUp === false && liteOn()) showToast("Сервер недоступен — отвечает Avaperka Lite");
-});
-setInterval(updateAgentStatus, 15000);
-
+// ===== Меню и прочее =====
 document.getElementById("menuBtn").onclick = () => drawer.style.display = "block";
 drawer.onclick = e => { if (e.target === drawer) drawer.style.display = "none"; };
 
@@ -667,30 +593,31 @@ document.getElementById("clearChat").onclick = () => {
   showToast("Чат очищен");
 };
 
-document.getElementById("liteBtn").onclick = () => {
-  localStorage.setItem("cfg_lite", liteOn() ? "0" : "1");
-  refreshChips();
-  drawer.style.display = "none";
-  showToast(liteOn() ? "Lite включён" : "Lite выключен");
-};
-
 document.getElementById("aboutBtn").onclick = () => {
   drawer.style.display = "none";
   const p = cur();
-  showToast("Avaperka · " + p.name + " · модель: " + (p.model || "—") + " · Lite: " + (liteOn() ? "вкл" : "выкл"));
+  showToast("Avaperka · " + p.name + " · модель: " + (p.model || "—"));
 };
 document.getElementById("searchBtn").onclick = () => input.focus();
-document.getElementById("profileBtn").onclick = () => switchTab("conn");
+document.getElementById("profileBtn").onclick = () => switchTab("providers");
 document.getElementById("micBtn").onclick = () => showToast("Микрофон пока не подключён");
 document.getElementById("addBtn").onclick = () => showToast("Вложения пока в разработке");
+document.getElementById("chipModel").onclick = openQuick;
+document.getElementById("qClose").onclick = closeQuick;
 
 document.querySelectorAll(".nav .tab").forEach(tab => {
-  tab.onclick = () => {
-    if (tab.dataset.tab === "models") { switchTab("chat"); openQuick(); return; }
-    if (tab.dataset.tab === "docs") { showToast("Раздел в разработке"); return; }
-    switchTab(tab.dataset.tab);
-  };
+  tab.onclick = () => switchTab(tab.dataset.tab);
 });
+
+// ===== Стабильный каркас при клавиатуре =====
+const vv = window.visualViewport;
+if (vv) {
+  const applyKb = () => document.body.classList.toggle("kb", vv.height < window.innerHeight * 0.8);
+  vv.addEventListener("resize", applyKb);
+  applyKb();
+}
+
+switchTab("chat");
 </script>
 </body>
 </html>
