@@ -11,6 +11,14 @@
   .top { display:flex; justify-content:space-between; align-items:center; padding:16px; padding-top:calc(16px + env(safe-area-inset-top)); }
   .top .icon { width:44px; height:44px; border-radius:50%; background:#2b2a26; display:flex; align-items:center; justify-content:center; font-size:18px; color:#e8e6e1; border:none; }
 
+  /* Индикатор агента: верх экрана, по центру */
+  #agentStatus { margin:0 auto 8px; padding:8px 18px; border-radius:20px; background:#2f2d28; font-size:13px; color:#b0aca3; text-align:center; line-height:1.5; max-width:92%; }
+  #agentStatus .ok { color:#7bc47f; }
+  #agentStatus .bad { color:#e07b5a; }
+  #agentStatus .name { color:#e8e6e1; font-weight:600; }
+  @keyframes blink { 0%,100% { opacity:.3; } 50% { opacity:1; } }
+  #agentStatus .wait { color:#d97757; animation:blink 1s infinite; display:inline-block; }
+
   #greet { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 24px; }
   #greet h1 { font-size:26px; font-weight:400; color:#e8e6e1; margin-bottom:20px; }
   .pill { background:#2b2a26; border-radius:20px; padding:9px 18px; color:#b0aca3; font-size:14px; }
@@ -54,7 +62,6 @@
   #drawer .panel h3 { color:#b0aca3; font-size:13px; font-weight:600; margin:0 8px 12px; text-transform:uppercase; letter-spacing:.08em; }
   #drawer .item { text-align:left; background:none; border:none; color:#e8e6e1; font-size:16px; padding:12px 8px; border-radius:10px; display:block; width:100%; }
   #drawer .item:active { background:#2f2d28; }
-  #agentStatus { background:#2f2d28; border-radius:12px; padding:12px; margin:0 8px 12px; font-size:13px; color:#b0aca3; line-height:1.6; }
 
   #toast { position:fixed; left:50%; bottom:120px; transform:translateX(-50%); background:#39352d; color:#f0efe9; font-size:14px; padding:8px 16px; border-radius:16px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:10001; }
 </style>
@@ -68,6 +75,9 @@
       <button class="icon" id="profileBtn">☺</button>
     </div>
   </div>
+
+  <!-- Индикатор агента на главном экране -->
+  <div id="agentStatus"><span class="wait">●</span> Проверяю подключение...</div>
 
   <div id="greet">
     <svg width="130" height="130" viewBox="0 0 100 100" style="margin-bottom:24px;">
@@ -106,7 +116,6 @@
   <div id="drawer">
     <div class="panel">
       <h3>Меню</h3>
-      <div id="agentStatus">Проверяю подключение...</div>
       <button class="item" id="clearChat">🧹 Очистить чат</button>
       <button class="item" id="settingsBtn">⚙ Настройки</button>
       <button class="item" id="aboutBtn">ℹ О приложении</button>
@@ -215,10 +224,9 @@ async function send() {
 sendBtn.onclick = send;
 input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
 
-// Статус агента: проверяем сервер и показываем, кто подключён
+// Индикатор агента на главном экране
 async function updateAgentStatus() {
   const el = document.getElementById("agentStatus");
-  el.textContent = "Проверяю подключение...";
   const model = localStorage.getItem("cfg_model") || "auto:avaper";
   const key = localStorage.getItem("cfg_key") || "";
   try {
@@ -228,22 +236,17 @@ async function updateAgentStatus() {
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
     const n = j.data ? j.data.length : "?";
-    el.innerHTML = "<span style='color:#7bc47f;'>● Подключено</span><br>" +
-      "Агент: <span style='color:#e8e6e1;'>" + model + "</span><br>" +
-      "Сервер: " + BASE + "<br>" +
-      "Доступно моделей: " + n;
+    el.innerHTML = "<span class='ok'>● Подключено</span> · агент: <span class='name'>" + model + "</span> · моделей: " + n;
   } catch (e) {
-    el.innerHTML = "<span style='color:#e07b5a;'>● Нет подключения</span><br>" +
-      "Агент: <span style='color:#e8e6e1;'>" + model + "</span><br>" +
-      "Проверь, что freellmapi запущен на 3001";
+    el.innerHTML = "<span class='bad'>● Нет подключения</span> · агент: <span class='name'>" + model + "</span>";
   }
 }
 
-// Меню: открываем и сразу обновляем статус
-document.getElementById("menuBtn").onclick = () => {
-  drawer.style.display = "block";
-  updateAgentStatus();
-};
+// Обновляем статус при запуске и далее каждые 15 секунд
+updateAgentStatus();
+setInterval(updateAgentStatus, 15000);
+
+document.getElementById("menuBtn").onclick = () => drawer.style.display = "block";
 drawer.onclick = e => { if (e.target === drawer) drawer.style.display = "none"; };
 
 document.getElementById("clearChat").onclick = () => {
@@ -306,9 +309,6 @@ document.querySelectorAll(".nav .tab").forEach(tab => {
     showToast("Раздел в разработке");
   };
 });
-
-// Проверяем статус сразу при запуске приложения
-updateAgentStatus();
 </script>
 </body>
 </html>
