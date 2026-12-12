@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.avaperka.code">
 
     <application
-        android:label="Avaperka"
-        android:theme="@android:style/Theme.Material.Light">
+        android:label="Claude Code - Avaperka"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -12,6 +14,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
     </application>
 
 </manifest>
