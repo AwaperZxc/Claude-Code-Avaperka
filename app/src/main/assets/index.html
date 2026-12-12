@@ -15,6 +15,7 @@
   #agentStatus:active { background:#3a3831; }
   #agentStatus .ok { color:#7bc47f; }
   #agentStatus .bad { color:#e07b5a; }
+  #agentStatus .lite { color:#e0a35a; }
   #agentStatus .name { color:#e8e6e1; font-weight:600; }
   @keyframes blink { 0%,100% { opacity:.3; } 50% { opacity:1; } }
   #agentStatus .wait { color:#d97757; animation:blink 1s infinite; display:inline-block; }
@@ -34,6 +35,8 @@
   .bot { align-self:flex-start; color:#e8e6e1; background:#26251f; }
   .err { align-self:flex-start; color:#e07b5a; background:#26251f; }
   .cmd { align-self:flex-start; background:#12110f; border:1px solid #2a2925; color:#7bc47f; font-family:Menlo,Consolas,monospace; font-size:13px; }
+  .lite { align-self:flex-start; background:#26221a; border:1px solid #3a3325; color:#e8dfc8; }
+  .lite .tag { display:inline-block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#e0a35a; margin-bottom:6px; }
 
   .thinking { display:none; align-items:center; gap:8px; color:#b0aca3; font-size:14px; animation:fadeIn .3s ease both; }
   .thinking.show { display:flex; }
@@ -51,6 +54,7 @@
   .addBtn { width:40px; height:40px; border-radius:50%; background:#2f2d28; border:none; color:#b0aca3; font-size:18px; line-height:1; flex-shrink:0; }
   .chip { padding:10px 16px; border-radius:20px; background:#2f2d28; color:#b0aca3; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; border:none; text-align:left; }
   .chip.on { background:#33291f; color:#d97757; font-weight:600; }
+  .chip.lite-on { background:#332e1f; color:#e0a35a; font-weight:600; }
   .micBtn { width:44px; height:44px; border-radius:50%; background:#2f2d28; border:none; color:#e8e6e1; font-size:20px; flex-shrink:0; }
   .send { width:48px; height:48px; border-radius:50%; background:#f0e6da; border:none; color:#26251f; font-size:22px; flex-shrink:0; }
   .send:active { transform:scale(.88); }
@@ -158,7 +162,8 @@
       <button class="send" id="send">↑</button>
     </div>
     <div class="row" style="margin-top:-4px;">
-      <div class="chip" id="chipModel" style="cursor:pointer;">Выбран: модель</div>
+      <button class="chip" id="chipModel">Выбран: модель</button>
+      <button class="chip" id="chipLite" style="flex:0 0 auto;">🧩 Lite: вкл</button>
     </div>
   </div>
 
@@ -173,6 +178,7 @@
     <div class="panel">
       <h3>Меню</h3>
       <button class="item" id="clearChat">🧹 Очистить чат</button>
+      <button class="item" id="liteBtn">🧩 Lite-агент: вкл</button>
       <button class="item" id="settingsBtn">⚙ Настройки</button>
       <button class="item" id="aboutBtn">ℹ О приложении</button>
     </div>
@@ -227,6 +233,8 @@ function cfgKey()    { return localStorage.getItem("cfg_key") || ""; }
 function cfgModel()  { return localStorage.getItem("cfg_model") || "auto:avaper"; }
 function cfgBridge() { return (localStorage.getItem("cfg_bridge") || "http://127.0.0.1:3002").replace(/\/+$/, ""); }
 function agentOn()   { return localStorage.getItem("cfg_agent") === "1"; }
+function liteOn()    { return localStorage.getItem("cfg_lite") !== "0"; } // по умолчанию включён
+let apiUp = null; // null = ещё не проверяли
 
 const AGENT_SYSTEM =
 "Ты — агент, работающий на Android-устройстве в среде Termux. Тебе доступен инструмент выполнения shell-команд через мост на 127.0.0.1:3002. " +
@@ -256,7 +264,7 @@ function showToast(text) {
   toast.textContent = text;
   toast.style.opacity = "1";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.style.opacity = "0", 1800);
+  toastTimer = setTimeout(() => toast.style.opacity = "0", 2400);
 }
 
 function refreshChips() {
@@ -264,6 +272,10 @@ function refreshChips() {
   a.textContent = agentOn() ? "🤖 Агент: вкл" : "🤖 Агент: выкл";
   a.classList.toggle("on", agentOn());
   document.getElementById("chipModel").textContent = cfgModel();
+  const l = document.getElementById("chipLite");
+  l.textContent = liteOn() ? "🧩 Lite: вкл" : "🧩 Lite: выкл";
+  l.classList.toggle("lite-on", liteOn());
+  document.getElementById("liteBtn").textContent = "🧩 Lite-агент: " + (liteOn() ? "вкл" : "выкл");
 }
 refreshChips();
 
@@ -283,6 +295,14 @@ function textBubble(text, cls) {
   return bubble(d);
 }
 
+function liteBubble(text) {
+  const d = document.createElement("div");
+  d.className = "msg lite";
+  d.innerHTML = "<span class='tag'>Avaperka Lite · локально</span><br>";
+  d.appendChild(document.createTextNode(text));
+  return bubble(d);
+}
+
 function thinkingBubble(label) {
   const d = document.createElement("div");
   d.className = "thinking show";
@@ -290,7 +310,7 @@ function thinkingBubble(label) {
   return bubble(d);
 }
 
-// ===== Выполнение через мост =====
+// ===== Мост =====
 async function runBridge(cmd) {
   const r = await fetch(cfgBridge() + "/run", {
     method: "POST",
@@ -328,6 +348,54 @@ async function callAPI(msgs) {
   return data.choices[0].message.content || "";
 }
 
+// ===== Avaperka Lite: локальный агент без интернета =====
+const LITE_RULES = [
+  { re: /привет|здравств|хай|hi|hello/i,
+    fn: () => "Привет! Я Lite — локальный помощник, работаю без интернета. Умею смотреть систему: диск, память, батарея, сеть, процессы, файлы. Скажи «что ты умеешь»." },
+  { re: /что ты умеешь|помощь|help|команды/i,
+    fn: () => "Вот что могу без API:\n• «место на диске» — df\n• «память» — сколько ОЗУ\n• «батарея» — заряд телефона\n• «сеть» / «мой ip» — интерфейсы и внешний адрес\n• «процессы» — кто грузит систему\n• «файлы» — что в домашней папке\n• «система» — версия ядра и Android\n• «модели» — список моделей (если сервер жив)\nВсё остальное — включи 🤖 Агент (нужен freellmapi)." },
+  { re: /диск|место|df|хранилищ/i,
+    fn: async () => "⚙ df -h ~\n" + await runBridge("df -h ~ | head -5") },
+  { re: /память|озу|ram/i,
+    fn: async () => "⚙ free -h\n" + await runBridge("free -h") },
+  { re: /батаре|заряд|аккум/i,
+    fn: async () => "⚙ termux-battery-status\n" + await runBridge("termux-battery-status") },
+  { re: /мой ip|внешний ip|какой у меня ip/i,
+    fn: async () => "⚙ curl -s ifconfig.me\n" + await runBridge("curl -s --max-time 8 ifconfig.me") },
+  { re: /сеть|wi-?fi|интернет|пинг/i,
+    fn: async () => "⚙ ping -c 2 1.1.1.1\n" + await runBridge("ping -c 2 1.1.1.1 2>&1 | tail -3") },
+  { re: /процесс|что грузит|ps|top/i,
+    fn: async () => "⚙ ps aux | head\n" + await runBridge("ps aux 2>/dev/null | head -12 || ps -ef | head -12") },
+  { re: /файлы|папк|ls|домашн/i,
+    fn: async () => "⚙ ls ~\n" + await runBridge("ls -la ~ | head -15") },
+  { re: /система|версия|ядро|андроид/i,
+    fn: async () => "⚙ uname -a + getprop\n" + await runBridge("uname -a; getprop ro.build.version.release 2>/dev/null | sed 's/^/Android /'") },
+  { re: /модели|список моделей/i,
+    fn: async () => {
+      if (!allModels.length) { try { await refreshModelsSilently(); } catch (e) {} }
+      return allModels.length ? "Доступно моделей: " + allModels.length + "\nНапример: " + allModels.slice(0, 5).join(", ") : "Сервер недоступен, список моделей не получить.";
+    } },
+  { re: /спасибо|благодар/i,
+    fn: () => "Всегда пожалуйста 🙂" }
+];
+
+async function liteAnswer(text) {
+  for (const rule of LITE_RULES) {
+    if (rule.re.test(text)) {
+      try { return await rule.fn(); }
+      catch (e) { return "Не получилось спросить у системы: " + e.message + ". Проверь мост: node ~/termux-bridge.js"; }
+    }
+  }
+  return "Я всего лишь Lite и это не понял. Скажи «что ты умеешь» — покажу список. А сложные вопросы — для полной модели: запусти freellmapi или включи 🤖 Агент.";
+}
+
+async function refreshModelsSilently() {
+  const r = await fetch(cfgUrl() + "/v1/models", { headers: cfgKey() ? { "Authorization": "Bearer " + cfgKey() } : {} });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  allModels = (j.data || []).map(m => m.id).sort();
+}
+
 // ===== Обычный режим =====
 async function send() {
   const text = input.value.trim();
@@ -341,18 +409,23 @@ async function send() {
   const thinking = thinkingBubble();
   try {
     const reply = await callAPI(history);
+    apiUp = true;
     thinking.remove();
     textBubble(reply, "bot");
     history.push({ role:"assistant", content:reply });
   } catch (e) {
     thinking.remove();
-    textBubble("Ошибка API: " + e.message, "err");
+    if (liteOn()) {
+      liteBubble(await liteAnswer(text) + "\n\n(freellmapi не ответил: " + e.message.slice(0, 120) + ")");
+    } else {
+      textBubble("Ошибка API: " + e.message, "err");
+    }
   } finally {
     sendBtn.classList.remove("busy");
   }
 }
 
-// ===== Агентный цикл: модель сама командует мостом =====
+// ===== Агентный цикл =====
 async function agentRun(userText) {
   sendBtn.classList.add("busy");
   const MAX_STEPS = 10;
@@ -362,7 +435,12 @@ async function agentRun(userText) {
       const thinking = thinkingBubble(step === 0 ? "Размышляю..." : "Агент: шаг " + (step+1));
       let reply;
       try { reply = await callAPI(msgs); }
-      catch (e) { thinking.remove(); textBubble("Ошибка API: " + e.message, "err"); return; }
+      catch (e) {
+        thinking.remove();
+        if (liteOn()) { liteBubble("Полный агент недоступен (" + e.message.slice(0, 120) + "). Отвечает Lite.\n\n" + await liteAnswer(userText)); }
+        else { textBubble("Ошибка API: " + e.message, "err"); }
+        return;
+      }
       thinking.remove();
 
       const j = extractJSON(reply);
@@ -400,8 +478,13 @@ document.getElementById("chipAgent").onclick = () => {
   refreshChips();
   showToast(agentOn() ? "Агент включён: модель сама выполняет команды" : "Агент выключен");
 };
+document.getElementById("chipLite").onclick = () => {
+  localStorage.setItem("cfg_lite", liteOn() ? "0" : "1");
+  refreshChips();
+  showToast(liteOn() ? "Lite-агент включён" : "Lite-агент выключен");
+};
 
-// ===== Переключение вкладок =====
+// ===== Вкладки =====
 function switchTab(name) {
   document.querySelectorAll(".nav .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
   chat.style.display = (name === "chat") ? "flex" : "none";
@@ -458,16 +541,18 @@ document.getElementById("termClear").onclick = () => {
   termPrint("Терминал очищен", "tsys");
 };
 
-// ===== Индикатор агента =====
+// ===== Индикатор агента: API или Lite =====
 async function updateAgentStatus() {
   const el = document.getElementById("agentStatus");
   try {
-    const r = await fetch(cfgUrl() + "/v1/models", { headers: cfgKey() ? { "Authorization": "Bearer " + cfgKey() } : {} });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    el.innerHTML = "<span class='ok'>● Подключено</span> · агент: <span class='name'>" + cfgModel() + "</span> · моделей: " + (j.data ? j.data.length : "?");
+    await refreshModelsSilently();
+    apiUp = true;
+    el.innerHTML = "<span class='ok'>● Подключено</span> · агент: <span class='name'>" + cfgModel() + "</span> · моделей: " + allModels.length;
   } catch (e) {
-    el.innerHTML = "<span class='bad'>● Нет подключения</span> · агент: <span class='name'>" + cfgModel() + "</span> · тапни, чтобы настроить";
+    apiUp = false;
+    el.innerHTML = liteOn()
+      ? "<span class='lite'>● Offline</span> · работает <span class='name'>Avaperka Lite</span> · тапни для настроек"
+      : "<span class='bad'>● Нет подключения</span> · тапни, чтобы настроить";
   }
 }
 
@@ -517,10 +602,7 @@ async function loadModels() {
   const list = document.getElementById("modelList");
   list.innerHTML = "Загружаю список моделей...";
   try {
-    const r = await fetch(cfgUrl() + "/v1/models", { headers: cfgKey() ? { "Authorization": "Bearer " + cfgKey() } : {} });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    allModels = (j.data || []).map(m => m.id).sort();
+    await refreshModelsSilently();
     renderModels();
   } catch (e) {
     allModels = [];
@@ -555,7 +637,9 @@ document.getElementById("qSave").onclick = async () => {
   }
 };
 
-updateAgentStatus();
+updateAgentStatus().then(() => {
+  if (apiUp === false && liteOn()) showToast("Avaperka Lite активен: отвечаю локально");
+});
 setInterval(updateAgentStatus, 15000);
 
 document.getElementById("menuBtn").onclick = () => drawer.style.display = "block";
@@ -567,6 +651,13 @@ document.getElementById("clearChat").onclick = () => {
   chat.style.display = "none";
   switchTab("chat");
   showToast("Чат очищен");
+};
+
+document.getElementById("liteBtn").onclick = () => {
+  localStorage.setItem("cfg_lite", liteOn() ? "0" : "1");
+  refreshChips();
+  drawer.style.display = "none";
+  showToast(liteOn() ? "Lite-агент включён" : "Lite-агент выключен");
 };
 
 document.getElementById("settingsBtn").onclick = () => {
@@ -610,7 +701,7 @@ document.getElementById("closeCfgBtn").onclick = () => {
 
 document.getElementById("aboutBtn").onclick = () => {
   drawer.style.display = "none";
-  showToast("Avaperka · модель: " + cfgModel() + " · агент: " + (agentOn() ? "вкл" : "выкл"));
+  showToast("Avaperka · модель: " + cfgModel() + " · Lite: " + (liteOn() ? "вкл" : "выкл"));
 };
 document.getElementById("searchBtn").onclick = () => input.focus();
 document.getElementById("profileBtn").onclick = () => showToast("Профиль пока в разработке");
