@@ -2,8 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.avaperka.code">
 
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="Claude Code - Avaperka"
+        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 
         <activity
