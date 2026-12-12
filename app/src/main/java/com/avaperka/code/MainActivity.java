@@ -2,6 +2,8 @@ package com.avaperka.code;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RoundedRectangleShape;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
@@ -9,6 +11,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.window.Window;
 
 public class MainActivity extends Activity {
 
@@ -18,22 +21,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE); // убираем шапку
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#1a1a1e"));
-        root.setPadding(32, 32, 32, 32);
+        root.setBackgroundColor(Color.parseColor("#0f0f12"));
+        root.setPadding(24, 24, 24, 0);
 
-        // Заголовок
-        TextView title = new TextView(this);
-        title.setText("Claude Code - Avaperka");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(18);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(16, 24, 16, 16);
-        root.addView(title);
-
-        // Лента сообщений
         messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
 
@@ -43,48 +37,55 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(scroll);
 
-        // Поле ввода + кнопка
+        // Плашка внизу
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setPadding(16, 16, 16, 16);
+        bottom.setBackgroundColor(Color.parseColor("#16161e"));
+        bottom.setPadding(24, 20, 24, 24);
 
         input = new EditText(this);
         input.setHint("Спросите Claude");
         input.setTextColor(Color.WHITE);
-        input.setHintTextColor(Color.GRAY);
-        input.setBackgroundColor(Color.parseColor("#2a2a30"));
+        input.setHintTextColor(Color.parseColor("#9a9a9a"));
+        input.setBackgroundColor(Color.parseColor("#11111a"));
+        input.setPadding(20, 16, 0, 16);
         input.setLayoutParams(new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button send = new Button(this);
         send.setText("→");
-        send.setOnClickListener(v -> {
-            String text = input.getText().toString().trim();
-            if (text.isEmpty()) return;
-            addBubble(text, true);
-            input.setText("");
-            addBubble("Привет. Пока это просто заглушка — API ещё не подключена.", false);
-        });
+        send.setTextColor(Color.WHITE);
+        send.setBackgroundColor(Color.parseColor("#2a2a3a"));
+        send.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
 
         bottom.addView(input);
         bottom.addView(send);
         root.addView(bottom);
 
         setContentView(root);
+
+        // Первое сообщение «от бота»
+        addBubble("Привет. Спрашивай.", false);
     }
 
     private void addBubble(String text, boolean isUser) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(Color.WHITE);
+        tv.setTextColor(isUser ? Color.WHITE : Color.parseColor("#d5d5d5"));
         tv.setTextSize(16);
-        tv.setBackgroundColor(Color.parseColor(isUser ? "#2b4c7e" : "#2a2a30"));
-        tv.setPadding(32, 24, 32, 24);
+        tv.setPadding(32, 20, 32, 20);
+
+        String bgColor = isUser ? "#2b4c7e" : "#1a1a23";
+        ShapeDrawable drawable = new ShapeDrawable(new RoundedRectangleShape(new float[]{12, 12, 12, 12}, 1f));
+        drawable.setColor(Color.parseColor(bgColor));
+        tv.setBackground(drawable);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 16, 0, 0);
+        lp.setMargins(0, 14, 0, 14);
         lp.gravity = isUser ? Gravity.END : Gravity.START;
         tv.setLayoutParams(lp);
 
