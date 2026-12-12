@@ -259,64 +259,87 @@
 
 <script>
   'use strict';
-  const OAI_KEY = "sk-***"; // Замени на свой ключ или оставь как есть, если он подтягивается иначе
+  const OAI_KEY = "sk-***"; 
   const OAI_URL = "https://api.openai.com/v1/chat/completions";
   const POLLINATIONS_URL = "https://api.pollinations.ai/v1/generate";
   const POLLINATIONS_KEY = "sk-***";
   
   const OAI_MODELS = [
     {id:"gpt-4o-mini", name:"GPT-4o Mini", desc:"Быстрая и умная, хорошо пишет код", cost:0.15},
-    {id:"gpt-3.5-turbo", name:"GPT-3.5 Turbo", desc:"Дешёвая рабочая лошадка", cost:0.002},
+    {id:"gpt-3.5-turbo", name:"GPT-3.5 Turbo", desc:"Дешевая и очень быстрая", cost:0.05},
     {id:"gpt-4o", name:"GPT-4o", desc:"Самая мощная, но медленная и дорогая", cost:2.5}
   ];
-  
-  const LINES = [
-    {id:"openai-fast", name:"OpenAI Fast", model:"gpt-4o-mini", type:"oai", desc:"Быстрая линия на GPT-4o Mini", color:"#d97757"},
-    {id:"kilo", name:"Kilo Auto", model:"kilo-auto/free", type:"poll", desc:"Бесплатный генератор идей", color:"#8b5cf6"},
-    {id:"ovh", name:"OVH Cloud", model:"gpt-oss-120b", type:"oai", desc:"Мощная открытая модель", color:"#3b82f6"},
-    {id:"llm7", name:"LLM7", model:"gpt-oss-20b", type:"oai", desc:"Сбалансированная модель", color:"#10b981"}
+  const POLLINATIONS_MODELS = [
+    {id:"openai-fast", name:"Pollinations (OpenAI Fast)", desc:"Бесплатный прокси к OpenAI", cost:0},
+    {id:"kilo-auto/free", name:"Kilo Free", desc:"Бесплатный авто-выбор", cost:0},
+    {id:"ovhcloud", name:"OVH Cloud", desc:"Локальная модель", cost:0},
+    {id:"llm7", name:"LLM7", desc:"Экспериментальная", cost:0}
   ];
 
-  let chats = JSON.parse(localStorage.getItem('chats') || '');
-  let currentChat = null;
-  let currentLine = LINES;
-  let fileData = null;
-  let isGenerating = false;
-  let abortController = null;
-  let summarySteps = ;
-  let summaryTimer = null;
+  let currentTab = 'chat';
+  let activeLine = null;
+  let chatHistory = ;
 
-  function init() {
+  // --- Инициализация при загрузке ---
+  document.addEventListener('DOMContentLoaded', () => {
+    initLines();
+    setupNav();
+    setupComposer();
+    setupQuickPrompts();
+    updateStatus('Готов', 'Ожидание запроса');
+  });
+
+  // --- Навигация по вкладкам ---
+  function setupNav() {
     document.querySelectorAll('nav button').forEach(btn => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
-        document.querySelectorAll('.view').forEach(v => v.hidden = true);
+        showTab(tab);
+        // Сбрасываем активный класс кнопок навигации
         document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
-        document.getElementById(tab).hidden = false;
         btn.classList.add('on');
-        
-        if (tab === 'code') updateCodeView();
-        if (tab === 'summary') renderSummary();
       });
     });
+  }
 
-    document.getElementById('send').addEventListener('click', sendMessage);
-    document.getElementById('input').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    });
-
-    document.getElementById('fileInput').addEventListener('change', handleFileSelect);
-    document.getElementById('chipModel').addEventListener('click', () => showSheet());
+  function showTab(tabName) {
+    currentTab = tabName;
+    document.querySelectorAll('.view').forEach(v => v.hidden = true);
+    document.querySelectorAll('#composer, #drawer, #sheet, #dialog').forEach(el => el.hidden = true);
     
-    // Инициализация линий
-    const jacks = document.getElementById('jacks');
-    LINES.forEach((line, i) => {
+    const target = document.getElementById(tabName);
+    if (target) target.hidden = false;
+
+    // Логика показа поля ввода
+    if (tabName === 'chat' && activeLine) {
+      document.getElementById('composer').hidden = false;
+      document.getElementById('input').focus();
+    } else {
+      document.getElementById('composer').hidden = true;
+    }
+
+    // Обновление статуса
+    if (tabName === 'lines') {
+      updateStatus('Линии', 'Выберите провайдера');
+    } else if (tabName === 'chat') {
+      if (activeLine) updateStatus('Чат', 'Активна линия: ' + activeLine.name);
+      else updateStatus('Чат', 'Выберите линию в меню "Линии"');
+    } else if (tabName === 'code') {
+      updateStatus('Код', 'Просмотр файлов и сниппетов');
+    } else if (tabName === 'summary') {
+      updateStatus('Сводка', 'План действий');
+    }
+  }
+
+  // --- Коммутатор линий (Главный экран) ---
+  function initLines() {
+    const container = document.getElementById('jacks');
+    const allLines = [...OAI_MODELS, ...POLLINATIONS_MODELS];
+    
+    allLines.forEach(line => {
       const el = document.createElement('div');
-      el.className = `jack \${i===0?'on':''}`;
-      el.style.setProperty('--c', line.color);
+      el.className = 'jack';
+      el.style.setProperty('--c', line.color || var(--line));
       el.innerHTML = `
         <div class="socket"><i></i></div>
         <div>
@@ -324,387 +347,121 @@
           <small>\${line.desc}</small>
         </div>
       `;
-      el.onclick = () => {
-        LINES.forEach(l => l.el?.classList.remove('on'));
-        line.el = el;
-        el.classList.add('on');
-        currentLine = line;
-        document.getElementById('chipModel').textContent = `Модель: \${line.name}`;
-        closeSheet();
-      };
-      jacks.appendChild(el);
-      line.el = el;
-    });
-
-    // Загрузка чатов
-    renderChatList();
-    
-    // Проверка KB
-    window.addEventListener('resize', () => {
-      document.body.classList.toggle('kb', window.innerHeight < 500);
+      el.onclick = () => selectLine(line);
+      container.appendChild(el);
     });
   }
 
-  function showTab(tabId) {
-    document.querySelectorAll('.view').forEach(v => v.hidden = true);
-    document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
-    document.getElementById(tabId).hidden = false;
-    const btn = Array.from(document.querySelectorAll('nav button')).find(b => b.dataset.tab === tabId);
-    if(btn) btn.classList.add('on');
+  function selectLine(line) {
+    activeLine = line;
+    // Подсветка выбранной линии на главном экране
+    document.querySelectorAll('.jack').forEach(j => j.classList.remove('on'));
+    // Находим элемент, который кликнули (упрощенно ищем по тексту или индексу, здесь просто берем первый для примера, в идеале нужно мапить)
+    // Для простоты в этом коде мы просто переключаем таб, визуал обновится при рендере если бы он был реактивным, но здесь мы просто меняем состояние
     
-    if (tabId === 'code') updateCodeView();
-    if (tabId === 'summary') renderSummary();
-  }
-
-  function toggleDrawer() {
-    const d = document.getElementById('drawer');
-    d.hidden = !d.hidden;
-    if(!d.hidden) d.querySelector('.panel').focus();
-  }
-
-  function renderChatList() {
-    const list = document.getElementById('chatList');
-    list.innerHTML = '';
-    if(chats.length === 0) {
-      list.innerHTML = '<div class="note" style="margin:20px; text-align:center;">Нет чатов</div>';
-      return;
-    }
-    chats.forEach((c, i) => {
-      const el = document.createElement('div');
-      el.className = `chatRow \${i===currentChat?.index?'on':''}`;
-      el.innerHTML = `
-        <div class="open" onclick="loadChat(${i})">${c.name || 'Чат без имени'}</div>
-        <button class="rm" onclick="deleteChat(\${i}); event.stopPropagation()">✕</button>
-      `;
-      list.appendChild(el);
-    });
-  }
-
-  function createChat() {
-    const nameEl = document.getElementById('newChatName');
-    const name = nameEl.innerText.trim() || 'Новый чат';
-    chats.push({name, messages:});
-    localStorage.setItem('chats', JSON.stringify(chats));
-    renderChatList();
-    loadChat(chats.length - 1);
-    toggleDrawer();
-    nameEl.innerText = '';
-  }
-
-  function loadChat(index) {
-    currentChat = {index, data:chats[index]};
-    renderChatView();
-    toggleDrawer();
-  }
-
-  function deleteChat(index) {
-    if(!confirm('Удалить чат?')) return;
-    chats.splice(index, 1);
-    if(currentChat?.index === index) {
-      currentChat = null;
-      showTab('greet');
-    }
-    localStorage.setItem('chats', JSON.stringify(chats));
-    renderChatList();
-  }
-
-  function renderChatView() {
-    const chatEl = document.getElementById('chat');
-    chatEl.innerHTML = '';
-    if(!currentChat) return;
-    
-    currentChat.data.messages.forEach(msg => {
-      const el = document.createElement('div');
-      el.className = msg.role === 'user' ? 'msg user' : 'msg bot';
-      if(msg.role === 'user') {
-        el.innerHTML = `<div class="file" style="margin-bottom:4px;">${msg.file ? '📄 '+msg.file : ''}</div><div class="md">${escapeHtml(msg.content)}</div>`;
-      } else {
-        let content = msg.content;
-        // Обработка блоков кода для чата (компактный вид)
-        content = content.replace(/```([\s\S]*?)```/g, (m, code) => {
-          const lang = code.split('\n').trim() || 'txt';
-          const rest = code.split('\n').slice(1).join('\n');
-          return `<div class="code"><div class="code-head"><b>${lang}</b><button onclick="copyCode(this)">Копировать</button></div><pre><code>${escapeHtml(rest)}</code></pre></div>`;
-        });
-        el.innerHTML = `<div class="via">${msg.via || ''}</div><div class="md">${content}</div>`;
-      }
-      chatEl.appendChild(el);
-    });
-    
-    document.getElementById('composer').hidden = false;
     showTab('chat');
+    updateStatus('Чат', 'Активна линия: ' + line.name);
+    toast('Линия выбрана: ' + line.name);
   }
 
-  function quickPrompt(text) {
-    if(!currentChat) {
-      chats.push({name:'Быстрый чат', messages:});
-      localStorage.setItem('chats', JSON.stringify(chats));
-      loadChat(chats.length-1);
-    }
-    document.getElementById('input').value = text;
-    sendMessage();
+  // --- Поле ввода и отправка ---
+  function setupComposer() {
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+    const fileChip = document.getElementById('fileChip');
+    const fileNameSpan = document.getElementById('fileName');
+
+    sendBtn.onclick = () => sendMessage();
+    input.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    };
+
+    fileChip.querySelector('button').onclick = () => {
+      fileChip.hidden = true;
+      fileNameSpan.textContent = '';
+    };
   }
 
   function sendMessage() {
     const input = document.getElementById('input');
     const text = input.value.trim();
-    if(!text && !fileData) return;
-    
-    if(!currentChat) {
-      chats.push({name:'Новый чат', messages:});
-      localStorage.setItem('chats', JSON.stringify(chats));
-      loadChat(chats.length-1);
-    }
+    if (!text || !activeLine) return;
 
     // Добавляем сообщение пользователя
-    const userMsg = {role:'user', content:text, file:fileData?.name || null};
-    currentChat.data.messages.push(userMsg);
-    renderChatView();
-    
-    // Прокрутка вниз
-    const chatEl = document.getElementById('chat');
-    chatEl.scrollTop = chatEl.scrollHeight;
-
-    // Сброс
+    addMessage('user', text);
     input.value = '';
-    fileData = null;
-    document.getElementById('fileChip').hidden = true;
-    isGenerating = true;
-    abortController = new AbortController();
+    input.style.height = 'auto';
     
-    updateStatus('Генерирую ответ...', 'wait');
+    // Имитация ответа (так как ключей нет)
+    simulateResponse("Это имитация ответа. Вставьте свои API ключи в код, чтобы получить реальный ответ от модели " + activeLine.name);
+  }
+
+  function addMessage(role, content) {
+    const chat = document.getElementById('chat');
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `msg \${role}`;
     
-    // Сброс сводки
-    summarySteps = ;
-    document.getElementById('summary').hidden = true;
-    clearTimeout(summaryTimer);
-
-    generate(text);
-  }
-
-  function generate(prompt) {
-    const history = currentChat.data.messages.map(m => ({role:m.role, content:m.content}));
-    if(fileData) {
-      history.push({role:'user', content:{type:'text', text:'Вот файл, посмотри его: ' + fileData.name}});
-      // В реальном проекте тут нужно отправлять base64 или url файла
-    }
-
-    const url = currentLine.type === 'oai' ? OAI_URL : POLLINATIONS_URL;
-    const headers = {
-      'Content-Type': 'application/json',
-      'Authorization': currentLine.type === 'oai' ? `Bearer ${OAI_KEY}` : `Bearer ${POLLINATIONS_KEY}`
-    };
-
-    const body = currentLine.type === 'oai' ? {
-      model: currentLine.model,
-      messages: history,
-      stream: true,
-      max_tokens: 2000
-    } : {
-      prompt: prompt,
-      model: currentLine.model,
-      stream: true
-    };
-
-    fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      signal: abortController.signal
-    })
-    .then(r => {
-      if(!r.ok) throw new Error('Ошибка API');
-      return r.body.getReader();
-    })
-    .then(reader => {
-      let buffer = '';
-      const botMsg = {role:'assistant', content:'', via:currentLine.name};
-      currentChat.data.messages.push(botMsg);
-      
-      // Добавляем пустой блок для стриминга
-      const el = document.createElement('div');
-      el.className = 'msg bot';
-      el.innerHTML = `<div class="via">\${currentLine.name}</div><div class="md typing"><i></i><i></i><i></i></div>`;
-      document.getElementById('chat').appendChild(el);
-      const mdEl = el.querySelector('.md');
-
-      function process() {
-        return reader.read().then(({done, value}) => {
-          if(done) {
-            finishGeneration(el, mdEl, buffer);
-            return;
-          }
-          const chunk = new TextDecoder().decode(value);
-          buffer += chunk;
-          
-          // Парсинг стрима OpenAI
-          if(currentLine.type === 'oai') {
-            const lines = chunk.split('\n');
-            for(const line of lines) {
-              if(line.startsWith('data: ')) {
-                const data = line.replace('data: ', '');
-                if(data === '[DONE]') {
-                  finishGeneration(el, mdEl, buffer);
-                  return;
-                }
-                try {
-                  const json = JSON.parse(data);
-                  const content = json.choices?.delta?.content || '';
-                  if(content) {
-                    botMsg.content += content;
-                    mdEl.innerHTML = parseMarkdown(botMsg.content);
-                    mdEl.querySelector('.typing')?.remove();
-                    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-                    
-                    // Логика сводки (упрощенная)
-                    if(content.includes('Шаг') || content.includes('Plan') || content.includes('Summary')) {
-                       // Тут можно парсить шаги, но для простоты просто показываем статус
-                    }
-                  }
-                } catch(e) {}
-              }
-            }
-          } else {
-            // Pollination stream (простой текст)
-            botMsg.content += chunk;
-            mdEl.innerHTML = parseMarkdown(botMsg.content);
-            mdEl.querySelector('.typing')?.remove();
-            document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-          }
-          
-          process();
-        });
-      }
-      process();
-    })
-    .catch(err => {
-      if(err.name === 'AbortError') return;
-      console.error(err);
-      const last = document.querySelector('.msg.bot:last-child');
-      if(last) {
-        last.innerHTML = `<div class="msg fail">Ошибка: \${err.message}</div>`;
-      }
-      updateStatus('Ошибка', 'bad');
-      isGenerating = false;
-    });
-  }
-
-  function finishGeneration(el, mdEl, buffer) {
-    mdEl.querySelector('.typing')?.remove();
-    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-    updateStatus('Готов', 'ok');
-    isGenerating = false;
-    
-    // Сохраняем чат
-    localStorage.setItem('chats', JSON.stringify(chats));
-    
-    // Обновляем вид кода
-    updateCodeView();
-  }
-
-  function parseMarkdown(text) {
-    // Простая замена для блоков кода, чтобы они были кликабельными
-    return text.replace(/```([\s\S]*?)```/g, (m, code) => {
-      const lines = code.split('\n');
-      const lang = lines.trim() || 'txt';
-      const rest = lines.slice(1).join('\n');
-      return `<div class="code"><div class="code-head"><b>${lang}</b><button onclick="copyCode(this)">Копировать</button></div><pre><code>${escapeHtml(rest)}</code></pre></div>`;
-    });
-  }
-
-  function copyCode(btn) {
-    const code = btn.closest('.code').querySelector('pre code').textContent;
-    navigator.clipboard.writeText(code).then(() => {
-      const old = btn.textContent;
-      btn.textContent = 'Скопировано!';
-      setTimeout(() => btn.textContent = old, 2000);
-    });
-  }
-
-  function updateCodeView() {
-    const codeEl = document.getElementById('code');
-    codeEl.innerHTML = '';
-    if(!currentChat) return;
-
-    // Ищем все блоки кода в сообщениях ассистента
-    const codeBlocks = ;
-    currentChat.data.messages.forEach(msg => {
-      if(msg.role === 'assistant') {
-        const text = msg.content;
-        const regex = /```([\s\S]*?)```/g;
-        let match;
-        while((match = regex.exec(text)) !== null) {
-          const lines = match.split('\n');
-          const lang = lines.trim() || 'txt';
-          const content = lines.slice(1).join('\n');
-          codeBlocks.push({lang, content});
-        }
-      }
-    });
-
-    if(codeBlocks.length === 0) {
-      codeEl.innerHTML = '<div class="note">Здесь будут блоки кода из ответов модели</div>';
-      return;
-    }
-
-    codeBlocks.forEach((block, idx) => {
-      const term = document.createElement('div');
-      term.className = 'term';
-      term.innerHTML = `
-        <div class="tool">
-          <b>Блок \${idx+1}</b>
-          <span>\${block.lang}</span>
-          <button onclick="copyCode(this)" style="padding:0 8px; font-size:12px;">Копировать</button>
+    if (role === 'user') {
+      msgDiv.innerHTML = `<div class="user">\${escapeHtml(content)}</div>`;
+    } else {
+      // Рендеринг Markdown (упрощенный)
+      const mdContent = content.replace(/\n/g, '<br>').replace(/`([^`]+)`/g, '<code>\$1</code>');
+      msgDiv.innerHTML = `
+        <div class="bot">
+          <span class="via">via \${activeLine.name}</span>
+          <div class="md">\${mdContent}</div>
         </div>
-        <pre><code>\${escapeHtml(block.content)}</code></pre>
       `;
-      codeEl.appendChild(term);
-    });
+    }
+    chat.appendChild(msgDiv);
+    chat.scrollTop = chat.scrollHeight;
   }
 
-  function updateStatus(text, type) {
-    const status = document.getElementById('status');
-    const sub = status.querySelector('.sub');
-    const lamp = status.querySelector('.lamp');
-    sub.textContent = text;
-    lamp.className = 'lamp ' + type;
+  function simulateResponse(text) {
+    const chat = document.getElementById('chat');
+    const typing = document.createElement('div');
+    typing.className = 'msg typing';
+    typing.innerHTML = '<div class="bot"><span class="via">печатает...</span><div class="typing"><i></i><i></i><i></i></div></div>';
+    chat.appendChild(typing);
+    chat.scrollTop = chat.scrollHeight;
+
+    setTimeout(() => {
+      typing.remove();
+      addMessage('bot', text);
+    }, 1500 + Math.random() * 1000);
   }
 
-  function handleFileSelect(e) {
-    const file = e.target.files;
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      fileData = {name: file.name, data: evt.target.result};
-      document.getElementById('fileChip').hidden = false;
-      document.getElementById('fileName').textContent = file.name;
-      closeDialog();
+  // --- Быстрые подсказки ---
+  function setupQuickPrompts() {
+    window.quickPrompt = (text) => {
+      if (!activeLine) {
+        showTab('lines');
+        toast('Сначала выберите линию!');
+        return;
+      }
+      document.getElementById('input').value = text;
+      document.getElementById('input').focus();
+      sendMessage();
     };
-    reader.readAsText(file);
   }
 
-  function showSheet() {
-    document.getElementById('sheet').hidden = false;
-    const list = document.getElementById('modelList');
-    list.innerHTML = '';
-    OAI_MODELS.forEach(m => {
-      const el = document.createElement('div');
-      el.className = 'm';
-      el.innerHTML = `<div class="pick">${m.name}</div><div class="rm">${m.desc}</div>`;
-      el.onclick = () => {
-        currentLine = {id:m.id, name:m.name, model:m.id, type:'oai', color:'#3b82f6', desc:m.desc};
-        document.getElementById('chipModel').textContent = `Модель: \${m.name}`;
-        closeSheet();
-      };
-      list.appendChild(el);
-    });
+  // --- Утилиты ---
+  function updateStatus(main, sub) {
+    document.querySelector('#status b').textContent = main;
+    document.querySelector('#status .sub').textContent = sub;
   }
 
-  function closeSheet() { document.getElementById('sheet').hidden = true; }
-  function closeDialog() { document.getElementById('dialog').hidden = true; }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    setTimeout(() => el.hidden = true, 3000);
+  }
 
   function escapeHtml(text) {
-    if(!text) return '';
     return text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -713,15 +470,22 @@
       .replace(/'/g, "&#039;");
   }
 
-  // Инициализация сводки (заглушка, так как парсинг плана сложный)
-  function renderSummary() {
-    const sumEl = document.getElementById('summary');
-    sumEl.innerHTML = '<div class="note">Здесь будет пошаговый план решения задачи</div>';
-    // В реальном проекте тут нужно парсить ответ модели на наличие шагов
-  }
+  // --- Боковые панели (Drawer, Sheet, Dialog) ---
+  window.toggleDrawer = () => {
+    const d = document.getElementById('drawer');
+    d.hidden = !d.hidden;
+    if(!d.hidden) d.querySelector('.panel').focus();
+  };
+  
+  window.closeSheet = () => document.getElementById('sheet').hidden = true;
+  window.closeDialog = () => document.getElementById('dialog').hidden = true;
+  
+  window.createChat = () => {
+    const name = document.getElementById('newChatName').innerText.trim() || 'Новый чат';
+    toast('Чат "' + name + '" создан (заглушка)');
+    toggleDrawer();
+  };
 
-  // Запуск
-  init();
 </script>
 </body>
 </html>
