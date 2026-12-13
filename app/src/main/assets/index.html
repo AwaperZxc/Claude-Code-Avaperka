@@ -126,7 +126,9 @@
   #chat { padding:8px 14px 16px; display:flex; flex-direction:column; gap:16px; }
   .msg { max-width:100%; overflow-wrap:anywhere; animation:rise .22s ease-out both; }
   @keyframes rise { from { opacity:0; transform:translateY(6px); } }
-  .user { align-self:flex-end; max-width:86%; background:var(--paper); color:var(--ink); padding:10px 15px; border-radius:18px 18px 5px 18px; white-space:pre-wrap; }
+  .user { position:relative; align-self:flex-end; max-width:86%; background:var(--paper); color:var(--ink); padding:10px 15px; border-radius:18px 18px 5px 18px; white-space:pre-wrap; }
+  .user::after { content:""; position:absolute; right:-9px; top:0; bottom:0; width:3px; border-radius:2px; background:linear-gradient(180deg,#ff6b6b,#ffb86b,#ffe36b,#7de89a,#6cc4ff,#b18cff,#ff8ac2,#ff6b6b); background-size:100% 300%; background-repeat:repeat-y; animation:ustick 11s linear infinite; filter:drop-shadow(0 0 5px rgba(255,140,110,.3)); }
+  @keyframes ustick { 0% { background-position:0 0%; } 100% { background-position:0 150%; } }
   .user .file { display:block; font-size:12px; font-weight:600; opacity:.65; }
   .again { align-self:flex-end; margin-top:-8px; flex-shrink:0; }
   .bot, .fail { border-left:3px solid var(--c, var(--line)); padding-left:12px; }
@@ -159,6 +161,18 @@
   .typing i { width:7px; height:7px; border-radius:50%; background:var(--c, var(--line)); animation:blink .55s infinite alternate; }
   .typing i:nth-child(2) { animation-delay:.18s; }
   .typing i:nth-child(3) { animation-delay:.36s; }
+  .thinking { display:flex; align-items:center; gap:10px; padding:3px 0 1px; }
+  .thinking .dots { display:inline-flex; gap:4px; flex-shrink:0; }
+  .thinking .dots i { width:6px; height:6px; border-radius:50%; background:var(--c,var(--line)); animation:thinkPulse 1.7s ease-in-out infinite; }
+  .thinking .dots i:nth-child(2) { animation-delay:.28s; }
+  .thinking .dots i:nth-child(3) { animation-delay:.56s; }
+  .thinking span { color:var(--muted); font-size:14.5px; transition:opacity .4s; }
+  .thinking .chev { color:#8a857c; font-size:15px; margin-left:2px; }
+  @keyframes thinkPulse { 0%,100% { opacity:.25; transform:translateY(0); } 50% { opacity:1; transform:translateY(-2px); } }
+  .pthumb { width:34px; height:34px; border-radius:8px; object-fit:cover; flex-shrink:0; display:block; }
+  .uphoto { display:block; max-width:min(280px,100%); max-height:340px; width:auto; height:auto; border-radius:13px; margin:2px 0 6px; cursor:zoom-in; }
+  #imgview { position:fixed; inset:0; background:#141312f2; z-index:60; display:grid; place-items:center; cursor:zoom-out; }
+  #imgview img { max-width:94vw; max-height:92vh; border-radius:14px; box-shadow:0 12px 48px #000d; }
 
   /* линии */
   #lines { padding:6px 14px 18px; display:flex; flex-direction:column; gap:9px; }
@@ -543,7 +557,7 @@
 </main>
 
 <div id="composer">
-  <div id="fileChip" hidden><span></span><button aria-label="Убрать файл">×</button></div>
+  <div id="fileChip" hidden><img class="pthumb" id="chipThumb" hidden alt=""><span></span><button aria-label="Убрать файл">×</button></div>
   <textarea id="input" rows="1" placeholder="Спросить..." enterkeyhint="send"></textarea>
   <div class="tools">
     <button class="iconbtn" id="addBtn" aria-label="Прикрепить текстовый файл"><svg class="i" viewBox="0 0 24 24"><path d="M20 11.500 12.500 19a5 5 0 0 1-7-7l8-8a3.300 3.300 0 0 1 4.700 4.700l-8 8a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button>
@@ -555,6 +569,8 @@
   <input type="file" id="file" hidden accept="text/*,.md,.json,.js,.ts,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.csv,.log,.xml,.yml,.yaml">
   <input type="file" id="photo" hidden accept="image/*">
 </div>
+
+<div id="imgview" hidden><img alt=""></div>
 
 <nav>
   <button data-tab="chat" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Чат</button>
@@ -915,6 +931,7 @@ function send() {
     msg.content = [{ type:"text", text:text || "Посмотри на фото и помоги разобраться: что здесь происходит и как исправить." },
                    { type:"image_url", image_url:{ url:photo.dataUrl } }];
     msg.file = "📷 " + photo.name;
+    msg.thumb = photo.thumb;
     setPhoto(null);
   }
   if (attached) {
@@ -952,7 +969,7 @@ async function generate(chat) {
     status[p.id] = "wait"; paintStatus();
 
     let frame = 0;
-    const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); scrollDown(); paintCode(t); } };
+    const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { stopThink(me.node); me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); scrollDown(); paintCode(t); } };
     try {
       await ask(p, model, history(chat, p), me.ctrl, full => { reply.content = full; if (!frame) frame = requestAnimationFrame(paint); });
       cancelAnimationFrame(frame);
@@ -969,6 +986,7 @@ async function generate(chat) {
       return finish(me);
     } catch (e) {
       cancelAnimationFrame(frame);
+      stopThink(me.node);
       me.node.remove();
       const partial = visible(reply.content);
       if (me.stopped || partial) {
@@ -1031,6 +1049,7 @@ function logAgent(chat) {
   urls.slice(0, 3).forEach(u => clog("[" + t + "] агент · ссылался на сайт: " + u));
 }
 function finish(me) {
+  stopThink(me.node);
   if (job === me) job = null;
   if (state.chats.includes(me.chat)) { save(); logAgent(me.chat); collectArts(me.chat); }
   paintSend(); paintStatus();
@@ -1039,6 +1058,7 @@ function finish(me) {
 function stop() {
   if (!job) return;
   job.stopped = true;
+  stopThink(job.node);
   job.ctrl && job.ctrl.abort();
 }
 function retry() {
@@ -1059,10 +1079,41 @@ function botNode(m, typing) {
   if (m.role === "error") n.appendChild(el("div", null, m.content));
   else {
     const body = el("div", "md");
-    body.innerHTML = typing ? '<div class="typing"><i></i><i></i><i></i></div>' : markdown(fixArts(m.content));
+    body.innerHTML = typing ? "" : markdown(fixArts(m.content));
+    if (typing) body.appendChild(thinkNode());
     n.appendChild(body);
   }
   return n;
+}
+const THINK_PHRASES = {
+  fast:["Формулирую коротко…", "Ужимаю до сути…", "Собираю ответ…"],
+  balanced:["Понимаю запрос…", "Выбираем формат ответа…", "Собираю мысль…", "Подбираю слова…", "Почти готово…"],
+  think:["Обдумываю шаги решения…", "Разбираю задачу по частям…", "Сравниваю варианты…", "Проверяю ход рассуждений…", "Собираю итог…"]
+};
+function thinkNode() {
+  const box = el("div", "thinking");
+  const dots = el("span", "dots");
+  dots.append(el("i"), el("i"), el("i"));
+  const txt = el("span");
+  box.append(dots, txt, el("span", "chev", "›"));
+  const list = THINK_PHRASES[state.settings.mode] || THINK_PHRASES.balanced;
+  let i = Math.floor(Math.random() * list.length);
+  txt.textContent = list[i];
+  box._timer = setInterval(() => {
+    i = (i + 1) % list.length;
+    txt.style.opacity = 0;
+    setTimeout(() => { txt.textContent = list[i]; txt.style.opacity = 1; }, 380);
+  }, 2300);
+  return box;
+}
+function stopThink(node) {
+  const t = node && node.querySelector(".thinking");
+  if (t) { if (t._timer) clearInterval(t._timer); t.remove(); }
+}
+function viewImage(url) {
+  const v = $("#imgview");
+  v.querySelector("img").src = url;
+  v.hidden = false;
 }
 function renderChat() {
   const chat = currentChat();
@@ -1074,7 +1125,16 @@ function renderChat() {
   msgs.forEach((m, i) => {
     if (m.role === "user") {
       const n = el("div", "msg user");
-      if (m.file) n.appendChild(el("span", "file", "Файл: " + m.file));
+      if (m.thumb) {
+        const im = document.createElement("img");
+        im.className = "uphoto";
+        im.src = m.thumb;
+        im.loading = "lazy";
+        const full = Array.isArray(m.content) ? m.content.find(c => c.type === "image_url") : null;
+        im.addEventListener("click", () => viewImage(full ? full.image_url.url : m.thumb));
+        n.appendChild(im);
+      }
+      if (m.file && !m.thumb) n.appendChild(el("span", "file", "Файл: " + m.file));
       n.appendChild(document.createTextNode(m.show != null ? m.show : m.content));
       if (m.t) n.appendChild(el("span", "stamp", fmtTime(m.t)));
       box.appendChild(n);
@@ -1594,13 +1654,19 @@ renderChat();
 /* ========== Ввод: файл, голос, клавиатура ========== */
 function setFile(f) {
   attached = f;
-  $("#fileChip").hidden = !(f || photo);
-  if (f) $("#fileChip span").textContent = f.name;
+  paintChip();
 }
 function setPhoto(p) {
   photo = p;
-  $("#fileChip").hidden = !(p || attached);
-  if (p) $("#fileChip span").textContent = p.name;
+  paintChip();
+}
+function paintChip() {
+  const name = attached ? attached.name : photo ? photo.name : "";
+  $("#fileChip").hidden = !name;
+  const t = $("#chipThumb");
+  t.hidden = !photo;
+  if (photo) t.src = photo.thumb || photo.dataUrl;
+  $("#fileChip span").textContent = name;
 }
 function grow() {
   const i = $("#input");
@@ -2121,10 +2187,16 @@ $("#photo").addEventListener("change", async e => {
     c.width = Math.round(img.width * k);
     c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    setPhoto({ name:f.name || "фото", dataUrl:c.toDataURL("image/jpeg", 0.85) });
+    const tk = Math.min(1, 128 / Math.max(img.width, img.height));
+    const tc = document.createElement("canvas");
+    tc.width = Math.max(1, Math.round(img.width * tk));
+    tc.height = Math.max(1, Math.round(img.height * tk));
+    tc.getContext("2d").drawImage(img, 0, 0, tc.width, tc.height);
+    setPhoto({ name:f.name || "фото", dataUrl:c.toDataURL("image/jpeg", 0.85), thumb:tc.toDataURL("image/jpeg", 0.72) });
   } catch (err) { toast("Не удалось прочитать фото"); }
 });
 $("#fileChip button").addEventListener("click", () => { setFile(null); setPhoto(null); });
+$("#imgview").addEventListener("click", () => { $("#imgview").hidden = true; $("#imgview img").src = ""; });
 $("#micBtn").addEventListener("click", voice);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 window.addEventListener("resize", onViewport);
