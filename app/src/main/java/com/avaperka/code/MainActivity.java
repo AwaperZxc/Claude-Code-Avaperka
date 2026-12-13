@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidAuth");
+        web.addJavascriptInterface(new PhoneBridge(this), "AndroidPhone");
         web.loadUrl("file:///android_asset/index.html");
 
         requestPermissionsNow();
