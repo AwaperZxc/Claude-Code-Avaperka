@@ -1087,6 +1087,9 @@ function finishAuth() {
   $("#auth").hidden = true;
   showTab("chat");
 }
+window.onGoogleFail = msg => {
+  toast("Вход не прошёл: " + msg);
+};
 window.onGoogleAuth = (name, email) => {
   const s = state.settings;
   if (name) s.name = name.trim();
