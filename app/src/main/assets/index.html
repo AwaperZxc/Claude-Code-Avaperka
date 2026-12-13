@@ -240,6 +240,16 @@
   .term .c { color:#8a857c; }
   .term-in { display:flex; gap:8px; padding:8px 10px; border-top:1px solid #454341; background:#262624; align-items:center; }
   .term-in input { flex:1; min-width:0; background:none; border:none; outline:none; color:var(--text); font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  .cline { display:block; }
+  .cline.cmd { color:var(--text); }
+  .cline.agent { color:#cfc9bd; }
+  .cline.ok { color:var(--ok); }
+  .cline.err { color:var(--danger); }
+  .cline.log { color:#8a857c; }
+  .cline .lnk { color:#6cc4ff; text-decoration:underline; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; padding:8px 10px 0; }
+  .chips button { font-size:12.5px; color:var(--muted); background:#3a3937; padding:5px 11px; border-radius:9px; }
+  .chips button:active { color:var(--text); }
 
   @media (max-height:700px) {
     .greet-in { gap:12px; }
@@ -330,7 +340,7 @@
     <svg class="auth-mark" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#d97757" stroke-width="5.5" stroke-linecap="round"><path d="M32 8v48M8 32h48"/><path d="M16 16l32 32M48 16L16 48"/></g></svg>
     <h1>Claude Code — Avaperka</h1>
     <p>Войди, чтобы профиль, чаты и настройки были твои. Всё хранится только на этом телефоне.</p>
-    <button class="gbtn" id="gbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.3 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1C18 1.2 15.2 0 12 0 7.4 0 3.4 2.7 1.4 6.5l4 3.1c.9-2.8 3.5-4.8 6.6-4.8z"/></svg>Войти через Google</button>
+    <button class="gbtn" id="gbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.3 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4V6.5H1.4C.5 8.2 0 10 0 12s.5 3.8 1.4 5.5l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1C18 1.2 15.2 0 12 0 7.4 0 3.4 2.7 1.4 6.5l4 3.1c.9-2.8 3.5-4.8 6.6-4.8z"/></svg><span id="gbtnText">Войти через Google</span></button>
     <div class="or">или</div>
     <button class="btn main wide" id="guestBtn">Продолжить без аккаунта</button>
     <div class="hint" id="authNote"></div>
@@ -780,18 +790,37 @@ async function generate(chat) {
   }
   finish(me);
 }
+function logType(s) {
+  if (s.startsWith("$ ")) return "cmd";
+  if (/агент ·/.test(s)) return "agent";
+  if (/^Не отвечает|^Не получилось|^Список не загруз|^Не знаю|^Укажи|^Нет такой/i.test(s)) return "err";
+  if (/^Отвечает|^Подключено|^Сохранено|^Режим|^Модель/i.test(s)) return "ok";
+  return "log";
+}
+function renderConsole() {
+  const out = $("#cmdOut");
+  if (!out) return;
+  out.innerHTML = cmdLog.length
+    ? cmdLog.map(l => {
+        const t = esc(l.text).replace(/(https?:\/\/[^\s]+)/g, '<span class="lnk" data-url="$1">$1</span>');
+        return '<span class="cline ' + l.type + '">' + t + "</span>";
+      }).join("\n")
+    : "Консоль пуста. Нажми «Справка» ниже или введи команду.";
+  out.scrollTop = out.scrollHeight;
+}
+function clog(text) {
+  cmdLog.push({ type:logType(text), text, ts:Date.now() });
+  if (cmdLog.length > 200) cmdLog = cmdLog.slice(-200);
+  renderConsole();
+}
 function logAgent(chat) {
   const last = [...chat.messages].reverse().find(m => m.role === "assistant");
   if (!last) return;
   const t = new Date(last.t || Date.now()).toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" });
-  const push = s => { cmdLog.push(s); if (cmdLog.length > 200) cmdLog = cmdLog.slice(-200); };
-  push("[" + t + "] агент · " + (last.via || "ответ") + " · " + (last.content || "").length + " символов за " + (last.dur != null ? last.dur + " с" : "?"));
-  const blocks = extractBlocks(visible(last.content));
-  blocks.forEach(b => push("[" + t + "] агент · изменил файл: " + (b.name || "без имени") + " (" + b.lines.length + " строк)"));
+  clog("[" + t + "] агент · " + (last.via || "ответ") + " · " + (last.content || "").length + " символов за " + (last.dur != null ? last.dur + " с" : "?"));
+  extractBlocks(visible(last.content)).forEach(b => clog("[" + t + "] агент · изменил файл: " + (b.name || "без имени") + " (" + b.lines.length + " строк)"));
   const urls = [...new Set([...visible(last.content).matchAll(/\((https?:\/\/[^\s)]+)\)/g)].map(m => m[1]))];
-  urls.slice(0, 3).forEach(u => push("[" + t + "] агент · ссылался на сайт: " + u));
-  const out = $("#cmdOut");
-  if (out) { out.textContent = cmdLog.join("\n"); out.scrollTop = out.scrollHeight; }
+  urls.slice(0, 3).forEach(u => clog("[" + t + "] агент · ссылался на сайт: " + u));
 }
 function finish(me) {
   if (job === me) job = null;
@@ -1021,7 +1050,7 @@ function showSettings() {
   $("#settingsPage").hidden = false;
   openSettings();
 }
-function openAccount() {
+function openAccount(via) {
   const s = state.settings;
   const box = $("#dialogBox");
   box.textContent = "";
@@ -1036,7 +1065,8 @@ function openAccount() {
   const [le, mail] = mk("Почта", s.email, "you@gmail.com", "email");
   const ok = btn("btn main wide", "Сохранить", () => {
     s.name = name.value.trim(); s.email = mail.value.trim();
-    save(); paintHello(); closeAll(); openSettings(); toast("Профиль сохранён");
+    if (via === "google" && s.email) s.google = s.email;
+    save(); paintHello(); closeAll(); openSettings(); toast(via === "google" ? "Аккаунт привязан к " + s.email : "Профиль сохранён");
   });
   const note = el("div", "hint", "Профиль хранится только на этом телефоне. Настоящий вход через Google появится после регистрации приложения в Google Cloud — нужен OAuth-клиент с ID и отпечатком подписи APK.");
   box.append(boxHead("Аккаунт"), ln, le, ok, note);
@@ -1047,6 +1077,8 @@ function showAuth() {
   $("#greet").hidden = true;
   $("#chat").hidden = true;
   $("#auth").hidden = false;
+  const g = state.settings.google;
+  if (g) $("#gbtnText").textContent = "Продолжить как " + (state.settings.name.trim() || g);
 }
 function finishAuth() {
   state.settings.authorized = true;
@@ -1055,16 +1087,30 @@ function finishAuth() {
   $("#auth").hidden = true;
   showTab("chat");
 }
+window.onGoogleAuth = (name, email) => {
+  const s = state.settings;
+  if (name) s.name = name.trim();
+  if (email) { s.email = email.trim(); s.google = email.trim(); }
+  save(); paintHello();
+  finishAuth();
+  toast("Вход выполнен: " + (email || name));
+};
 $("#guestBtn").addEventListener("click", () => {
   finishAuth();
-  openAccount();
+  openAccount("guest");
 });
 $("#gbtn").addEventListener("click", () => {
+  if (window.AndroidAuth) { window.AndroidAuth.signIn(); return; }
+  if (state.settings.google) {
+    toast("С возвращением, " + (state.settings.name.trim() || state.settings.google));
+    finishAuth();
+    return;
+  }
   const n = $("#authNote");
-  n.textContent = "Пока вход Google не подключён: нужен OAuth-клиент в Google Cloud Console с ID и отпечатком подписи APK. Пришли MainActivity и AndroidManifest — подключим по-настоящему.";
-  toast("Google-вход подключим после регистрации приложения");
+  n.textContent = "Впиши имя и почту — профиль привяжется к аккаунту и запомнится. Настоящий вход через Google подключим после регистрации приложения в Google Cloud.";
+  toast("Впиши имя и почту — запомним профиль");
   finishAuth();
-  openAccount();
+  openAccount("google");
 });
 function paintTheme() {
   const light = state.settings.theme === "light";
@@ -1085,9 +1131,24 @@ function openSettings() {
   const acc = el("button", "acc");
   const ava = el("span", "ava", (s.name.trim()[0] || "Г").toUpperCase());
   const at = el("div");
-  at.append(el("b", null, s.name.trim() || "Гость"), el("small", null, s.email ? s.email + " · Free" : "Нажми, чтобы заполнить профиль"));
+  at.append(el("b", null, s.name.trim() || "Гость"), el("small", null, s.email ? s.email + (s.google ? " · Google" : "") : "Нажми, чтобы заполнить профиль"));
   acc.append(ava, at);
   acc.addEventListener("click", openAccount);
+  const gbtn = el("button", "row2");
+  gbtn.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M20 6l-8 7-8-7"/></svg>';
+  gbtn.appendChild(el("span", null, s.google ? "Продолжить как " + (s.name.trim() || s.google) : "Войти через Google"));
+  if (s.google) gbtn.appendChild(el("small", null, s.google));
+  gbtn.addEventListener("click", () => {
+    if (window.AndroidAuth && !s.google) { window.AndroidAuth.signIn(); return; }
+    if (s.google) {
+      toast("С возвращением, " + (s.name.trim() || s.google));
+      state.settings.authorized = true;
+      save();
+    } else {
+      toast("Впиши имя и почту — запомним профиль");
+      openAccount("google");
+    }
+  });
   const mh = el("div", "hint", "Режим работы модели");
   const modeRow = el("div", "ideas");
   [["fast","Быстро"],["balanced","Средний"],["think","Размышление"]].forEach(([k, label]) => {
@@ -1127,7 +1188,7 @@ function openSettings() {
     stop(); state.chats = []; state.chatId = null; save(); renderChat(); toast("Чаты удалены");
   });
   wipeRow.appendChild(wipe);
-  page.append(head, acc, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, wipeRow);
+  page.append(head, acc, gbtn, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, wipeRow);
 }
 
 function openAppearance() {
@@ -1405,16 +1466,29 @@ let cmdLog = [];
 function buildConsole() {
   const t = el("div", "term");
   const tool = el("div", "tool");
-  tool.appendChild(el("b", null, "Console"));
-  tool.appendChild(el("span", null, "help · status · connect · model · test · open · clear"));
+  tool.appendChild(el("b", null, "Консоль"));
+  tool.appendChild(el("span", null, "действия агента и команды"));
   t.appendChild(tool);
   const out = el("pre");
   out.id = "cmdOut";
-  out.textContent = cmdLog.length ? cmdLog.join("\n") : "Введи help — покажу список команд.";
+  out.addEventListener("click", e => {
+    const l = e.target.closest(".lnk");
+    if (l) window.open(l.dataset.url, "_blank");
+  });
   t.appendChild(out);
+  renderConsole();
+  const quick = el("div", "chips");
+  [["help","Справка"],["status","Статус"],["test","Проверить"],["clear","Очистить"]].forEach(([c, label]) => {
+    quick.appendChild(btn(null, label, () => {
+      const i = t.querySelector(".term-in input");
+      i.value = c;
+      runCmd(i);
+    }));
+  });
+  t.appendChild(quick);
   const row = el("div", "term-in");
   const i = el("input");
-  i.placeholder = "команда..."; i.autocomplete = "off"; i.spellcheck = false;
+  i.placeholder = "команда: help, open site.ru..."; i.autocomplete = "off"; i.spellcheck = false;
   i.addEventListener("keydown", e => { if (e.key === "Enter") runCmd(i); });
   row.appendChild(i);
   row.appendChild(btn("btn", "→", () => runCmd(i)));
@@ -1427,7 +1501,7 @@ async function runCmd(i) {
   i.value = "";
   const out = $("#cmdOut");
   if (!out) return;
-  const say = s => { cmdLog.push(s); if (cmdLog.length > 200) cmdLog = cmdLog.slice(-200); out.textContent = cmdLog.join("\n"); out.scrollTop = out.scrollHeight; };
+  const say = s => clog(s);
   say("$ " + raw);
   const parts = raw.split(/\s+/);
   const cmd = parts[0].toLowerCase();
@@ -1442,7 +1516,7 @@ async function runCmd(i) {
     say("open <адрес> — открыть сайт, например: open example.com");
     say("clear — очистить консоль");
   } else if (cmd === "clear") {
-    cmdLog = []; out.textContent = "Консоль очищена.";
+    cmdLog = []; renderConsole(); clog("Консоль очищена");
   } else if (cmd === "status") {
     allLines().forEach(p => say((p.id === state.active ? "* " : "  ") + p.name + " · " + (modelOf(p) || "нет модели") + " · " + (status[p.id] || "не проверена")));
   } else if (cmd === "connect") {
