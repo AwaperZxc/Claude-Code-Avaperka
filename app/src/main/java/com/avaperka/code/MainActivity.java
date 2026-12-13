@@ -8,6 +8,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +32,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private SpeechRecognizer recognizer;
     private static final int FILE_REQUEST = 101;
     private static final String WEB_CLIENT_ID = "533841258025-qtr8jh9uiu6eag8uo1uonf75f2r8kcjg.apps.googleusercontent.com";
 
@@ -65,6 +69,8 @@ public class MainActivity extends Activity {
 
     private void requestPermissionsNow() {
         ArrayList<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            need.add(Manifest.permission.RECORD_AUDIO);
         if (Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 need.add(Manifest.permission.POST_NOTIFICATIONS);
@@ -78,12 +84,29 @@ public class MainActivity extends Activity {
             requestPermissions(need.toArray(new String[0]), 100);
     }
 
+    private void jsOn(String script) {
+        web.post(() -> web.evaluateJavascript(script, null));
+    }
+
+    private void stopRecognizer() {
+        if (recognizer != null) {
+            recognizer.destroy();
+            recognizer = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopRecognizer();
+        super.onDestroy();
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         if (code != 100) return;
         for (int i = 0; i < perms.length; i++) {
-            if (results[i] != PackageManager.PERMISSION_GRANTED && perms[i].equals(Manifest.permission.POST_NOTIFICATIONS)) {
-                // пользователь отказался: не дожимаем, приложение работает и без уведомлений
+            if (results[i] != PackageManager.PERMISSION_GRANTED && perms[i].equals(Manifest.permission.RECORD_AUDIO)) {
+                // отказались от микрофона: голос просто не заработает, приложение живёт без него
             }
         }
     }
@@ -101,10 +124,6 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
-    }
-
-    private void jsOn(String script) {
-        web.post(() -> web.evaluateJavascript(script, null));
     }
 
     private class Bridge {
@@ -140,6 +159,60 @@ public class MainActivity extends Activity {
                     jsOn("window.onGoogleFail(" + JSONObject.quote(msg) + ")");
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void startVoice() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 102);
+                    jsOn("window.onVoiceError(" + JSONObject.quote("Разреши доступ к микрофону и нажми ещё раз") + ")");
+                    return;
+                }
+                if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) {
+                    jsOn("window.onVoiceError(" + JSONObject.quote("Распознавание речи недоступно на этом устройстве") + ")");
+                    return;
+                }
+                stopRecognizer();
+                recognizer = SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
+                recognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle params) {}
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+                    @Override public void onEndOfSpeech() {}
+                    @Override public void onError(int error) {
+                        String m = (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                                ? "Не расслышал, попробуй ещё раз" : "Микрофон недоступен";
+                        jsOn("window.onVoiceError(" + JSONObject.quote(m) + ")");
+                    }
+                    @Override public void onResults(Bundle results) {
+                        ArrayList<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        String text = list != null && !list.isEmpty() ? list.get(0) : "";
+                        jsOn("window.onVoiceFinal(" + JSONObject.quote(text) + ")");
+                    }
+                    @Override public void onPartialResults(Bundle partialResults) {
+                        ArrayList<String> list = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (list != null && !list.isEmpty())
+                            jsOn("window.onVoicePartial(" + JSONObject.quote(list.get(0)) + ")");
+                    }
+                    @Override public void onEvent(int eventType, Bundle params) {}
+                });
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
+                intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                recognizer.startListening(intent);
+            });
+        }
+
+        @JavascriptInterface
+        public void stopVoice() {
+            runOnUiThread(this::stopRecognizer2);
+        }
+
+        private void stopRecognizer2() {
+            stopRecognizer();
         }
     }
 }
