@@ -208,12 +208,14 @@
   .box-head h3 { font:500 16px var(--display); }
   .add { display:flex; gap:8px; }
   .add .field { flex:1; min-width:0; }
-  #modelList { display:flex; flex-direction:column; gap:5px; }
-  .mode-gap { margin-top:6px; }
-  .m { display:flex; align-items:center; border-radius:11px; background:var(--bg); border:1px solid transparent; }
-  .m.on { border-color:var(--line); }
-  .m .pick { flex:1; min-width:0; text-align:left; padding:11px 13px; overflow-wrap:anywhere; }
-  .m .rm { padding:8px 13px; color:var(--muted); }
+  .mlist { display:flex; flex-direction:column; border-radius:14px; overflow:hidden; }
+  .mcard { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px; background:var(--panel); border-top:1px solid var(--edge); text-align:left; width:100%; }
+  .mlist > :first-child { border-top:none; }
+  .mcard b { display:block; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
+  .mcard small { display:block; color:var(--muted); font-size:13.5px; margin-top:2px; }
+  .mcard.on { color:var(--line); }
+  .mcard.on small { color:var(--line); }
+  .mcard .tick { color:var(--line); font-size:18px; flex-shrink:0; }
   label { display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }
   label .field { color:var(--text); }
   .switch { flex-direction:row; align-items:center; justify-content:space-between; gap:14px; color:var(--text); font-size:14.5px; }
@@ -261,6 +263,8 @@
   body.light .code, body.light .term, body.light .term-in { background:#2b2a28; }
   body.light .code-head { background:#3a3937; color:#cfcabd; }
   body.light .tbl th { background:#f4f2ec; }
+  body.light .mcard { border-color:#e3ded2; }
+  body.light .mlist { box-shadow:0 1px 3px rgba(70,55,40,.07); }
   body.no-glass #status, body.no-glass #composer, body.no-glass nav button.on { background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
   body.no-glass .glass { background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
   #settingsPage { padding:6px 14px 20px; display:flex; flex-direction:column; gap:14px; }
@@ -776,9 +780,22 @@ async function generate(chat) {
   }
   finish(me);
 }
+function logAgent(chat) {
+  const last = [...chat.messages].reverse().find(m => m.role === "assistant");
+  if (!last) return;
+  const t = new Date(last.t || Date.now()).toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" });
+  const push = s => { cmdLog.push(s); if (cmdLog.length > 200) cmdLog = cmdLog.slice(-200); };
+  push("[" + t + "] агент · " + (last.via || "ответ") + " · " + (last.content || "").length + " символов за " + (last.dur != null ? last.dur + " с" : "?"));
+  const blocks = extractBlocks(visible(last.content));
+  blocks.forEach(b => push("[" + t + "] агент · изменил файл: " + (b.name || "без имени") + " (" + b.lines.length + " строк)"));
+  const urls = [...new Set([...visible(last.content).matchAll(/\((https?:\/\/[^\s)]+)\)/g)].map(m => m[1]))];
+  urls.slice(0, 3).forEach(u => push("[" + t + "] агент · ссылался на сайт: " + u));
+  const out = $("#cmdOut");
+  if (out) { out.textContent = cmdLog.join("\n"); out.scrollTop = out.scrollHeight; }
+}
 function finish(me) {
   if (job === me) job = null;
-  if (state.chats.includes(me.chat)) save();
+  if (state.chats.includes(me.chat)) { save(); logAgent(me.chat); }
   paintSend(); paintStatus();
   if (state.chatId === me.chat.id) renderChat();
 }
@@ -941,65 +958,60 @@ function openModels() {
   const p = activeLine();
   const box = $("#sheetBox");
   box.textContent = "";
-  const search = el("input", "field"); search.placeholder = "Поиск модели";
-  const add = el("div", "add");
-  const own = el("input", "field"); own.placeholder = "Своя модель, например gemma2:2b";
-  const list = el("div"); list.id = "modelList";
+  const ids = [...new Set([...(state.extra[p.id] || []), ...(fetched[p.id] || p.models || [])])];
+  const DESC = [
+    [/gpt-oss|gpt-4|gpt-5/i, "Мощные общие задачи"],
+    [/opus/i, "Для сложной работы и длинных задач"],
+    [/sonnet/i, "Баланс скорости и качества"],
+    [/haiku|flash|fast|mini|small|nano|lite|light/i, "Быстрее всего для кратких ответов"],
+    [/qwen/i, "Крепкий универсал"],
+    [/llama/i, "Открытая классика"],
+    [/codestral|code/i, "Код и технические тексты"],
+    [/nemotron/i, "Быстрые ответы"],
+    [/mistral|nemo/i, "Быстрый универсал"],
+    [/deepseek|r1/i, "Рассуждения шаг за шагом"]
+  ];
+  const describe = id => { for (const [re, d] of DESC) if (re.test(id)) return d; return "Проверь на пробном запросе"; };
+  const title = id => id.split("/").pop().replace(/[-_:]/g, " ");
+  const list = el("div", "mlist");
+  const search = el("input", "field"); search.placeholder = "Поиск или своя модель, например gemma2:2b";
   const note = el("div", "hint", "Загружаю список с сервера...");
-  const extra = () => state.extra[p.id] || [];
-  const pick = id => { state.model[p.id] = id; save(); paintStatus(); renderJacks(); closeAll(); };
-  const addOwn = () => {
-    const id = own.value.trim();
-    if (!id) return;
-    state.extra[p.id] = [...new Set([id, ...extra()])];
-    pick(id);
+  const pick = id => {
+    state.model[p.id] = id; save(); paintStatus(); renderJacks(); closeAll();
+    toast("Модель: " + title(id));
   };
-  const draw = () => {
-    const q = search.value.trim().toLowerCase();
-    const ids = [...new Set([...extra(), ...(fetched[p.id] || p.models || [])])].filter(id => id.toLowerCase().includes(q));
+  const draw = q => {
     list.textContent = "";
-    ids.forEach(id => {
-      const row = el("div", "m" + (id === modelOf(p) ? " on" : ""));
-      row.appendChild(btn("pick", id, () => pick(id)));
-      if (extra().includes(id)) {
-        const rm = btn("rm", "×", () => {
-          state.extra[p.id] = extra().filter(x => x !== id);
-          if (state.model[p.id] === id) delete state.model[p.id];
-          save(); paintStatus(); renderJacks(); draw();
-        });
-        rm.setAttribute("aria-label", "Убрать модель " + id);
-        row.appendChild(rm);
-      }
-      list.appendChild(row);
+    ids.filter(id => !q || id.toLowerCase().includes(q)).forEach(id => {
+      const card = el("button", "mcard" + (id === modelOf(p) ? " on" : ""));
+      const left = el("div");
+      left.append(el("b", null, title(id)), el("small", null, describe(id)));
+      card.appendChild(left);
+      if (id === modelOf(p)) card.appendChild(el("span", "tick", "✓"));
+      card.addEventListener("click", () => pick(id));
+      list.appendChild(card);
     });
-    if (!ids.length) list.appendChild(el("div", "hint", "Ничего не найдено. Впиши название в поле выше."));
+    if (!list.children.length) list.appendChild(el("div", "hint", q ? "Не нашлось. Нажми Enter — добавлю как свою модель." : "Список пуст — впиши модель в поле ниже."));
   };
-  search.addEventListener("input", draw);
-  own.addEventListener("keydown", e => { if (e.key === "Enter") addOwn(); });
-  add.append(own, btn("btn main", "Добавить", addOwn));
-  const modeRow = el("div", "ideas");
-  [["fast","Быстро"],["balanced","Средний"],["think","Размышление"]].forEach(([k, label]) => {
-    const b = btn(null, label, () => {
-      state.settings.mode = k; save();
-      [...modeRow.children].forEach(x => x.style.background = "");
-      b.style.background = "var(--raise)";
-      toast("Режим: " + label);
-    });
-    if (state.settings.mode === k) b.style.background = "var(--raise)";
-    modeRow.appendChild(b);
+  draw("");
+  search.addEventListener("input", () => draw(search.value.trim().toLowerCase()));
+  search.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const id = search.value.trim();
+    if (!id) return;
+    state.extra[p.id] = [...new Set([id, ...(state.extra[p.id] || [])])];
+    pick(id);
   });
-  const modeWrap = el("div");
-  modeWrap.appendChild(el("div", "hint", "Режим работы модели"));
-  modeWrap.appendChild(modeRow);
-  box.append(boxHead("Модели: " + p.name), search, add, note, list, modeWrap);
-  draw();
+  box.append(boxHead("Модель"), list, search, note);
   $("#sheet").hidden = false;
-
-  getModels(p).then(ids => {
-    if (ids.length) { fetched[p.id] = ids; note.hidden = true; }
-    else note.textContent = "Сервер не дал список, показываю запасной.";
-    draw();
-  }).catch(() => { note.textContent = "Список не загрузился, показываю запасной."; });
+  getModels(p).then(got => {
+    if (got.length) {
+      fetched[p.id] = got;
+      got.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+      note.hidden = true;
+      draw(search.value.trim().toLowerCase());
+    } else note.textContent = "Сервер не дал список — впиши модель в поле ниже.";
+  }).catch(() => { note.textContent = "Список не загрузился — впиши модель в поле ниже."; });
 }
 
 function showSettings() {
@@ -1394,7 +1406,7 @@ function buildConsole() {
   const t = el("div", "term");
   const tool = el("div", "tool");
   tool.appendChild(el("b", null, "Console"));
-  tool.appendChild(el("span", null, "help · status · connect · model · test · clear"));
+  tool.appendChild(el("span", null, "help · status · connect · model · test · open · clear"));
   t.appendChild(tool);
   const out = el("pre");
   out.id = "cmdOut";
@@ -1427,6 +1439,7 @@ async function runCmd(i) {
     say("model <id> — сменить модель активной линии");
     say("test <название> — проверить линию пробным запросом");
     say("mode fast | balanced | think — режим работы модели");
+    say("open <адрес> — открыть сайт, например: open example.com");
     say("clear — очистить консоль");
   } else if (cmd === "clear") {
     cmdLog = []; out.textContent = "Консоль очищена.";
@@ -1458,6 +1471,14 @@ async function runCmd(i) {
     const M = { fast:"Быстро", balanced:"Средний", think:"Размышление" };
     if (!M[arg]) say("Сейчас: " + (M[state.settings.mode] || "Средний") + ". Выбери: mode fast | balanced | think");
     else { state.settings.mode = arg; save(); say("Режим: " + M[arg]); }
+  } else if (cmd === "open") {
+    if (!arg) say("Укажи адрес: open example.com");
+    else {
+      const url = /^https?:\/\//i.test(arg) ? arg : "https://" + arg;
+      say("[" + new Date().toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" }) + "] агент · открываю сайт: " + url);
+      const w = window.open(url, "_blank");
+      if (!w) say("Система не пустила окно браузера — открой вручную: " + url);
+    }
   } else say("Нет такой команды. Набери help.");
 }
 
