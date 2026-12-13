@@ -456,6 +456,42 @@
   #settingsPage .field { background:var(--panel); }
   #settingsPage textarea.field { min-height:90px; }
   #settingsPage label { font-size:13px; }
+  .nev-title {
+    background:linear-gradient(90deg,#b8860b,#ffe680,#fff7c2,#ffd54a,#fffbe6,#ffd54a,#fff7c2,#ffe680,#b8860b);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite;
+    filter:drop-shadow(0 0 6px rgba(255,214,80,.3));
+  }
+  body.light .nev-title {
+    background:linear-gradient(90deg,#a07008,#e6b800,#f5d76e,#e6b800,#a07008);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite;
+    filter:drop-shadow(0 0 4px rgba(230,184,0,.25));
+  }
+  @keyframes nevShine { to { background-position:300% 0; } }
+  .nev-sub {
+    display:block; margin-top:4px;
+    font-family:var(--display); font-weight:700; font-style:italic;
+    font-size:12.5px; letter-spacing:.02em;
+    background:linear-gradient(90deg,#b8860b,#ffe680,#fff7c2,#ffd54a,#fffbe6,#ffd54a,#fff7c2,#ffe680,#b8860b);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite, nevGlow 2.6s ease-in-out infinite;
+  }
+  body.light .nev-sub {
+    background:linear-gradient(90deg,#a07008,#e6b800,#f5d76e,#e6b800,#a07008);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite, nevGlowLight 2.6s ease-in-out infinite;
+  }
+  @keyframes nevGlow { 0%,100% { filter:drop-shadow(0 0 2px rgba(255,214,80,.2)); } 50% { filter:drop-shadow(0 0 7px rgba(255,214,80,.55)); } }
+  @keyframes nevGlowLight { 0%,100% { filter:drop-shadow(0 0 2px rgba(230,184,0,.15)); } 50% { filter:drop-shadow(0 0 5px rgba(230,184,0,.4)); } }
   #auth { display:flex; flex-direction:column; justify-content:center; gap:12px; padding:28px; }
   .auth-mark { width:56px; height:56px; margin-bottom:2px; }
   #auth h1 { font:500 24px/1.25 var(--display); }
@@ -636,7 +672,7 @@ const KEY = "avaperka.v2";
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function loadState() {
   const base = { own:[], active:"pollinations", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
-                 settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true } };
+                 settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true, agentPhone:false } };
   const saved = readJSON(KEY);
   if (saved) return Object.assign(base, saved, { settings:Object.assign(base.settings, saved.settings) });
   // перенос своих серверов из прошлой версии
@@ -1488,6 +1524,17 @@ function openSettings() {
       openAccount("google");
     }
   });
+  const agentHint = el("div", "hint", "Агенту доступно");
+  const ph = el("button", "row2");
+  ph.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+  const phBox = el("div");
+  phBox.appendChild(el("b", "nev-title", "Управление телефоном (New)"));
+  const phSub = el("small", "nev-sub");
+  phBox.appendChild(phSub);
+  ph.appendChild(phBox);
+  ph.addEventListener("click", () => openPhoneControl());
+  const paintPhoneRow = () => { phSub.textContent = s.agentPhone ? "Включено · каждый раз спросит разрешение" : "Выключено"; };
+  paintPhoneRow();
   const mh = el("div", "hint", "Режим работы модели");
   const modeRow = el("div", "ideas");
   [["fast","Быстро"],["balanced","Средний"],["think","Размышление"]].forEach(([k, label]) => {
@@ -1536,7 +1583,43 @@ function openSettings() {
     location.reload();
   });
   const wipeNote = el("p", "note", "Полный сброс стирает чаты, артефакты, свои серверы и настройки на этом телефоне. Линии бесплатных шлюзов вернутся по умолчанию.");
-  page.append(head, acc, gbtn, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("АВТО-дожим", "Если ответ оборвался или линии молчат — сам повторяет запрос и обходит линии по кругу", "auto"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
+  page.append(head, acc, gbtn, agentHint, ph, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("АВТО-дожим", "Если ответ оборвался или линии молчат — сам повторяет запрос и обходит линии по кругу", "auto"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
+}
+
+function openPhoneControl() {
+  const s = state.settings;
+  const page = $("#settingsPage");
+  page.textContent = "";
+  page.scrollTop = 0;
+  const head = el("div", "set-head");
+  const back = btn("iconbtn", null, () => openSettings());
+  back.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+  head.append(back, el("h2", "nev-title", "Управление телефоном (New)"));
+  const desc = el("p", "note", "Агент сможет видеть экран, нажимать и печатать в любых приложениях: например, поставить и проверить приложение, которое только что написал.");
+  desc.style.cssText = "font-size:15px;color:var(--text);line-height:1.55";
+  const sw = el("label", "switch");
+  const st = el("span", null, "Дать агенту эти инструменты");
+  sw.appendChild(st);
+  const c = el("input"); c.type = "checkbox"; c.checked = !!s.agentPhone;
+  c.addEventListener("change", () => { s.agentPhone = c.checked; save(); });
+  sw.appendChild(c);
+  const swRow = el("div", "row2 switch-row");
+  swRow.appendChild(sw);
+  const h2 = el("p", "hint", "Как это защищено"); h2.style.cssText = "font-weight:600;color:var(--line);font-size:15px";
+  const sec1 = [
+    "Каждый раз, когда агент хочет экран, ты увидишь вопрос с его объяснением. Ответ действует 30 минут после последнего действия.",
+    "Пока управление у агента, на экране висит мятная плашка. Нажал на неё, и всё: управление снова только у тебя.",
+    "Что агент пишет, думает и запускает, на миг всплывает поверх экрана. Нажатия проходят сквозь эти надписи, а на его снимки экрана они не попадают.",
+    "Банковские и другие приложения, запрещающие снимки экрана, агент не увидит."
+  ].map(t => { const p = el("p", "note", t); p.style.cssText = "font-size:14.5px;color:var(--text);line-height:1.55"; return p; });
+  const h3 = el("p", "hint", "Что нужно один раз"); h3.style.cssText = "font-weight:600;color:var(--line);font-size:15px";
+  const need = el("p", "note", "В настройках спецвозможностей включи New. Если система не даёт: сведения о приложении, три точки, «Разрешить ограниченные настройки».");
+  need.style.cssText = "font-size:14.5px;color:var(--text);line-height:1.55";
+  const acc = btn("btn wide", "Настройки спецвозможностей", () => {
+    if (window.AndroidPhone && window.AndroidPhone.openAccessibility) { window.AndroidPhone.openAccessibility(); return; }
+    toast("Открой: Настройки → Спец. возможности → New");
+  });
+  page.append(head, desc, swRow, h2, ...sec1, h3, need, acc);
 }
 
 function openAppearance() {
