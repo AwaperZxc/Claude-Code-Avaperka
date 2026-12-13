@@ -456,6 +456,19 @@
   #settingsPage .field { background:var(--panel); }
   #settingsPage textarea.field { min-height:90px; }
   #settingsPage label { font-size:13px; }
+  .nev-box { display:flex; flex-direction:column; min-width:0; }
+  .nev-box b { font-style:italic; }
+  .nev-sub {
+    margin-top:4px;
+    font-style:italic; font-weight:700;
+    font-family:var(--display);
+    font-size:13px; letter-spacing:.03em;
+    background:linear-gradient(90deg,#b8860b,#ffe680,#fff7c2,#ffd54a,#fffbe6,#ffd54a,#fff7c2,#ffe680,#b8860b);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite, nevGlow 2.6s ease-in-out infinite;
+  }
   .nev-title {
     background:linear-gradient(90deg,#b8860b,#ffe680,#fff7c2,#ffd54a,#fffbe6,#ffd54a,#fff7c2,#ffe680,#b8860b);
     background-size:300% 100%;
@@ -463,6 +476,13 @@
     -webkit-text-fill-color:transparent;
     animation:nevShine 3.2s linear infinite;
     filter:drop-shadow(0 0 6px rgba(255,214,80,.3));
+  }
+  body.light .nev-sub {
+    background:linear-gradient(90deg,#a07008,#e6b800,#f5d76e,#e6b800,#a07008);
+    background-size:300% 100%;
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:nevShine 3.2s linear infinite, nevGlowSoft 2.6s ease-in-out infinite;
   }
   body.light .nev-title {
     background:linear-gradient(90deg,#a07008,#e6b800,#f5d76e,#e6b800,#a07008);
@@ -473,25 +493,14 @@
     filter:drop-shadow(0 0 4px rgba(230,184,0,.25));
   }
   @keyframes nevShine { to { background-position:300% 0; } }
-  .nev-sub {
-    display:block; margin-top:4px;
-    font-family:var(--display); font-weight:700; font-style:italic;
-    font-size:12.5px; letter-spacing:.02em;
-    background:linear-gradient(90deg,#b8860b,#ffe680,#fff7c2,#ffd54a,#fffbe6,#ffd54a,#fff7c2,#ffe680,#b8860b);
-    background-size:300% 100%;
-    -webkit-background-clip:text; background-clip:text;
-    -webkit-text-fill-color:transparent;
-    animation:nevShine 3.2s linear infinite, nevGlow 2.6s ease-in-out infinite;
+  @keyframes nevGlow {
+    0%,100% { filter:drop-shadow(0 0 3px rgba(255,214,80,.35)); }
+    50% { filter:drop-shadow(0 0 9px rgba(255,214,80,.75)); }
   }
-  body.light .nev-sub {
-    background:linear-gradient(90deg,#a07008,#e6b800,#f5d76e,#e6b800,#a07008);
-    background-size:300% 100%;
-    -webkit-background-clip:text; background-clip:text;
-    -webkit-text-fill-color:transparent;
-    animation:nevShine 3.2s linear infinite, nevGlowLight 2.6s ease-in-out infinite;
+  @keyframes nevGlowSoft {
+    0%,100% { filter:drop-shadow(0 0 2px rgba(230,184,0,.25)); }
+    50% { filter:drop-shadow(0 0 6px rgba(230,184,0,.5)); }
   }
-  @keyframes nevGlow { 0%,100% { filter:drop-shadow(0 0 2px rgba(255,214,80,.2)); } 50% { filter:drop-shadow(0 0 7px rgba(255,214,80,.55)); } }
-  @keyframes nevGlowLight { 0%,100% { filter:drop-shadow(0 0 2px rgba(230,184,0,.15)); } 50% { filter:drop-shadow(0 0 5px rgba(230,184,0,.4)); } }
   #auth { display:flex; flex-direction:column; justify-content:center; gap:12px; padding:28px; }
   .auth-mark { width:56px; height:56px; margin-bottom:2px; }
   #auth h1 { font:500 24px/1.25 var(--display); }
@@ -1529,6 +1538,7 @@ function openSettings() {
   ph.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>';
   const phBox = el("div");
   phBox.appendChild(el("b", "nev-title", "Управление телефоном (New)"));
+  phBox.className = "nev-box";
   const phSub = el("small", "nev-sub");
   phBox.appendChild(phSub);
   ph.appendChild(phBox);
