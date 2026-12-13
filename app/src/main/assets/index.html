@@ -62,16 +62,18 @@
     -webkit-text-fill-color:transparent;
   }
   body.light #chipModel {
-    background:linear-gradient(90deg,#8a4a2a,#d97757,#4a2415,#8a4a2a,#d97757) border-box,
-               var(--raise) padding-box;
-    background-size:300% 100%, 100% 100%;
+    background:#ffffff;
+    border:1.5px solid #d97757;
+    animation:borderFlow 4s linear infinite, chipPulseLight 2.2s ease-in-out infinite;
   }
   body.light #chipModel span {
-    background:linear-gradient(90deg,#b35a33,#d97757,#8a4a2a,#b35a33);
-    background-size:250% 100%;
-    -webkit-background-clip:text; background-clip:text;
-    -webkit-text-fill-color:transparent;
+    background:none;
+    -webkit-text-fill-color:#b35530;
+    animation:textFlow 4s linear infinite;
   }
+  @keyframes borderFlow { 0%,100% { border-color:#d97757; } 33% { border-color:#8a4a2a; } 66% { border-color:#f2b98f; } }
+  @keyframes textFlow { 0%,100% { color:#b35530; } 33% { color:#7a4426; } 66% { color:#d97757; } }
+  @keyframes chipPulseLight { 0%,100% { box-shadow:0 0 4px rgba(217,119,87,.18); } 50% { box-shadow:0 0 10px rgba(217,119,87,.38); } }
   #status span.sub { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .lamp { width:8px; height:8px; border-radius:50%; background:#6b6760; flex-shrink:0; }
   .lamp.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); }
@@ -244,8 +246,21 @@
     .jack { padding:9px 10px; }
   }
   body.kb #jacks, body.kb #greet .mark, body.kb #greet p { display:none; }
-  body.light { --bg:#f2f0ea; --panel:#ffffff; --raise:#e8e5de; --edge:#00000015; --text:#262624; --muted:#6f6a60; --paper:#262624; --ink:#f0efe9; }
-  body.light #status, body.light #composer, body.light nav button.on { background:rgba(255,255,255,.6); border-color:rgba(0,0,0,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.7); }
+  body.light { --bg:#f4f2ec; --panel:#ffffff; --raise:#eae7de; --edge:#0000001a; --text:#262624; --muted:#827c6f; --paper:#262624; --ink:#f4f2ec; }
+  body.light #status, body.light #composer, body.light nav button.on { background:rgba(255,255,255,.75); border-color:rgba(0,0,0,.08); box-shadow:0 2px 14px rgba(70,55,40,.08), inset 0 1px 0 rgba(255,255,255,.85); }
+  body.light .jack, body.light .card, body.light .acc, body.light .group, body.light .box, body.light .btn, body.light .acts button, body.light .m, body.light .field, body.light .gbtn { box-shadow:0 1px 3px rgba(70,55,40,.07); }
+  body.light .btn { background:#ffffff; color:#262624; border:1px solid #e3ded2; }
+  body.light .btn.main { background:var(--line); color:#fff; border-color:transparent; }
+  body.light .card.on .btn { background:#f0ece2; }
+  body.light .btn.danger, body.light .row2.danger-row { color:var(--danger); }
+  body.light .snow i { background:#b9d2ff; }
+  body.light .term { border-color:#d8d2c4; }
+  body.light .jack, body.light .card, body.light .acc, body.light .row2, body.light .field { border-color:#e3ded2; }
+  body.light .ideas button { background:#fff; border-color:#d8d2c4; }
+  body.light .ideas button:active { background:var(--raise); }
+  body.light .code, body.light .term, body.light .term-in { background:#2b2a28; }
+  body.light .code-head { background:#3a3937; color:#cfcabd; }
+  body.light .tbl th { background:#f4f2ec; }
   body.no-glass #status, body.no-glass #composer, body.no-glass nav button.on { background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
   body.no-glass .glass { background:var(--panel); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
   #settingsPage { padding:6px 14px 20px; display:flex; flex-direction:column; gap:14px; }
@@ -1034,8 +1049,18 @@ $("#guestBtn").addEventListener("click", () => {
 });
 $("#gbtn").addEventListener("click", () => {
   const n = $("#authNote");
-  n.textContent = "Настоящий выбор Google-аккаунтов требует регистрации приложения в Google Cloud Console (OAuth-клиент с ID и отпечатком подписи APK). Пошлём MainActivity и AndroidManifest — подключим по-настоящему. Пока жми «Продолжить без аккаунта».";
+  n.textContent = "Пока вход Google не подключён: нужен OAuth-клиент в Google Cloud Console с ID и отпечатком подписи APK. Пришли MainActivity и AndroidManifest — подключим по-настоящему.";
+  toast("Google-вход подключим после регистрации приложения");
+  finishAuth();
+  openAccount();
 });
+function paintTheme() {
+  const light = state.settings.theme === "light";
+  document.body.classList.toggle("light", light);
+  document.body.classList.toggle("no-glass", state.settings.glass === false);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = light ? "#f4f2ec" : "#262624";
+}
 function openSettings() {
   const s = state.settings;
   const page = $("#settingsPage");
@@ -1533,10 +1558,6 @@ $("#micBtn").addEventListener("click", voice);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 window.addEventListener("resize", onViewport);
 
-function paintTheme() {
-  document.body.classList.toggle("light", state.settings.theme === "light");
-  document.body.classList.toggle("no-glass", state.settings.glass === false);
-}
 paintHello();
 paintSend();
 paintTheme();
