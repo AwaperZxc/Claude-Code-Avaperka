@@ -2,12 +2,23 @@ package com.avaperka.code;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private static final String WEB_CLIENT_ID = "ПОСТАВЬ_СЮДА_WEB_CLIENT_ID.apps.googleusercontent.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,6 +35,7 @@ public class MainActivity extends Activity {
         s.setAllowUniversalAccessFromFileURLs(true);
 
         web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "AndroidAuth");
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -31,5 +43,36 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void signIn() {
+            CredentialManager cm = CredentialManager.create(MainActivity.this);
+            GetGoogleIdOption option = new GetGoogleIdOption.Builder()
+                    .setServerClientId(WEB_CLIENT_ID)
+                    .setFilterByAuthorizedAccounts(false)
+                    .build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(option)
+                    .build();
+            cm.getCredentialAsync(MainActivity.this, request, new CancellationSignal(), Runnable::run,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        GoogleIdTokenCredential cred = GoogleIdTokenCredential.createFrom(result.getCredential().getData());
+                        String name = cred.getDisplayName() != null ? cred.getDisplayName() : "";
+                        String email = cred.getId();
+                        web.post(() -> web.evaluateJavascript(
+                                "window.onGoogleAuth(" + JSONObject.quote(name) + "," + JSONObject.quote(email) + ")", null));
+                    }
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        String msg = e.getMessage() != null ? e.getMessage() : "вход отменён";
+                        web.post(() -> web.evaluateJavascript(
+                                "window.onGoogleFail(" + JSONObject.quote(msg) + ")", null));
+                    }
+                });
+        }
     }
 }
