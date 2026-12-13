@@ -944,7 +944,10 @@ function history(chat, p) {
                   balanced:"Отвечай по делу, умеренно подробно.",
                   think:"Перед ответом обдумай задачу шаг за шагом. Разложи решение на этапы и отвечай подробно и тщательно." };
   const base = state.settings.system.trim();
-  const sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
+  let sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
+  if (state.settings.agentPhone) {
+    sys += "\n\nТы управляешь телефоном пользователя командами в блоках кода с меткой phone. Команды (по одной в строке): tap X Y — нажать в точке; swipe X1 Y1 X2 Y2 мс — провести пальцем; text <текст> — ввести текст в активное поле; back — назад; home — на главный экран; screen — получить список видимых элементов экрана в формате «X,Y название». Порядок работы: сначала вызови screen, найди нужный элемент по его координатам, затем действуй. После каждого блока phone в него дописывается результат строкой, начинающейся с →: жди его перед следующим шагом и строй план по полученным координатам. Пример:\n```phone\nscreen\n```";
+  }
   let room = (p.maxChars || 60000) - sys.length;
   const out = [];
   for (let i = msgs.length - 1; i >= 0; i--) {
@@ -2378,26 +2381,51 @@ if (!state.settings.authorized) showAuth();
 function fixArts(t){const m=t.match(/<svg[^>]*>[\s\S]*?<\/svg>/);if(!m)return t;const d=document.createElement('div');d.className='art-svg';d.innerHTML=m.replace(/class="i"/g,'class="i art-icon"');return d.outerHTML;}
 const s=document.createElement('style');s.textContent='.art-svg{display:flex;align-items:center;gap:10px;margin:10px 0;background:#1f1f1f;padding:12px;border-radius:12px;}.art-icon{width:48px;height:48px;fill:#fff;}';document.head.appendChild(s);
 
-const execPhone = cmd => {
+const execPhone = cmd => cmd.trim().split(/\n+/).map(line => {
   const A = window.AndroidPhone;
   if (!A) return 'мост недоступен';
-  const p = cmd.trim().split(/\s+/);
+  const p = line.trim().split(/\s+/);
   const n = i => Math.round(+p[i] || 0);
   if (p[0] === 'tap') return A.tap(n(1), n(2));
   if (p[0] === 'swipe') return A.swipe(n(1), n(2), n(3), n(4), Math.max(+p[5] || 300, 100));
-  if (p[0] === 'text') return A.text(cmd.trim().replace(/^\S+\s/, ''));
+  if (p[0] === 'text') return A.text(line.trim().replace(/^\S+\s/, ''));
   if (p[0] === 'back') return A.back();
   if (p[0] === 'home') return A.home();
   if (p[0] === 'screen') return A.screen();
-  return 'неизвестная команда';
+  return 'неизвестная команда: ' + line;
+}).join('\n');
+const recordPhone = (cmd, res) => {
+  const chat = (state.chats || []).find(c => c.id === state.chatId);
+  if (!chat) return;
+  for (let i = chat.messages.length - 1; i >= 0; i--) {
+    const m = chat.messages[i];
+    if (m.role !== 'assistant' || typeof m.content !== 'string') continue;
+    const re = /```phone\n([\s\S]*?)```/g;
+    let mm;
+    while ((mm = re.exec(m.content))) {
+      if (mm[1].trim() !== cmd.trim()) continue;
+      m.content = m.content.slice(0, mm.index) + '```phone\n' + cmd + '\n→ ' + res + '\n```' + m.content.slice(mm.index + mm[0].length);
+      if (typeof m.show === 'string') m.show = m.content;
+      return;
+    }
+    return;
+  }
 };
 new MutationObserver(() => {
-  document.querySelectorAll('.bot .md code').forEach(c => {
-    if (c.classList.contains('done') || !/^phone\b/.test(c.textContent.trim())) return;
-    c.classList.add('done');
-    c.textContent = execPhone(c.textContent.replace(/^\s*phone\s*/, ''));
+  document.querySelectorAll('.bot .md .code').forEach(c => {
+    if (c.dataset.phoneDone) return;
+    const head = c.querySelector('.code-head span');
+    const body = c.querySelector('pre code');
+    if (!head || !body || head.textContent.trim() !== 'phone') return;
+    if (/^\s*→/.test(body.textContent) || /\n→ /.test(body.textContent)) return;
+    c.dataset.phoneDone = '1';
+    const cmd = body.textContent;
+    const res = execPhone(cmd);
+    body.textContent = cmd + '\n→ ' + res;
+    recordPhone(cmd, res);
   });
 }).observe(document.getElementById('chat'), { childList: true, subtree: true, characterData: true });
+
 </script>
 </body>
 </html>
