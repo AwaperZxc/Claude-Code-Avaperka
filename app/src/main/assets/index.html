@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#11221f">
+<meta name="theme-color" content="#262624">
 <title>Avaperka</title>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#11221f; --panel:#1a302b; --raise:#243e37; --edge:#31504630;
-    --text:#eef4ee; --muted:#94ada3; --paper:#e3ede0; --ink:#11221f;
-    --danger:#ff8b7a; --ok:#6fe3a5; --line:#f4c55a;
+    --bg:#262624; --panel:#30302e; --raise:#3a3937; --edge:#45434140;
+    --text:#f0efe9; --muted:#a8a49a; --paper:#e8e6e1; --ink:#262624;
+    --danger:#e8836b; --ok:#6fe3a5; --line:#d97757;
     --body:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
     --display:'Unbounded','Onest',system-ui,sans-serif;
   }
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { height:100%; background:#0b1715; }
-  body { position:fixed; inset:0; height:100dvh; max-width:600px; margin:0 auto; background:var(--bg); color:var(--text); font:15px/1.5 var(--body); display:flex; flex-direction:column; overflow:hidden; }
+  html { height:100%; background:#1f1e1d; }
+  body { position:fixed; inset:0; height:100dvh; max-width:600px; max-width:600px; margin:0 auto; background:var(--bg); color:var(--text); font:15px/1.5 var(--body); display:flex; flex-direction:column; overflow:hidden; }
   button, input, textarea { font:inherit; color:inherit; }
   button { cursor:pointer; border:none; background:none; }
   button:disabled { opacity:.5; cursor:default; }
@@ -24,13 +24,15 @@
   [hidden] { display:none !important; }
   svg.i { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
 
-  header { flex-shrink:0; display:flex; align-items:center; gap:6px; padding:10px 10px 8px; padding-top:calc(10px + env(safe-area-inset-top)); }
+  header { flex-shrink:0; display:flex; align-items:center; gap:6px; padding:10px  slipped 10px 8px; padding-top:calc(10px + env(safe-area-inset-top)); }
   .iconbtn { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; color:var(--muted); flex-shrink:0; }
   .iconbtn:active { background:var(--panel); color:var(--text); }
   #status { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:9px; height:42px; padding:0 14px; border-radius:21px; background:var(--panel); }
+  #status b { font:600 14px; white-space:nowrap; }
   #status b { font-weight:600; font-size:14px; white-space:nowrap; }
   #status span.sub { color:var(--muted); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-  .lamp { width:8px; height:8px; border-radius:50%; background:#6b837a; flex-shrink:0; }
+  .lamp { width:8px; height:8px; border-radius:50%; background:#6b6760; flex-shrink:0; }
+  .lamp.ok { background:var(--ok); box-shadow:0 0 8px var(--correct); }
   .lamp.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); }
   .lamp.bad { background:var(--danger); }
   .lamp.wait { background:var(--line); animation:blink .9s infinite alternate; }
@@ -55,7 +57,7 @@
   .jack b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .jack small { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ideas { display:flex; flex-wrap:wrap; gap:8px; }
-  .ideas button { padding:8px 13px; border-radius:19px; border:1px solid #3d5b51; font-size:13.5px; }
+  .ideas button { padding:8px 13px; border-radius:19px; border:1px solid #4a4844; font-size:13.5px; }
   .ideas button:active { background:var(--raise); }
 
   /* чат */
@@ -74,21 +76,21 @@
   .md h4 { font-size:16px; font-weight:600; }
   .md ul, .md ol { padding-left:21px; }
   .md li + li { margin-top:4px; }
-  .md blockquote { color:var(--muted); border-left:2px solid #4a6a5f; padding-left:10px; }
+  .md blockquote { color:var(--muted); border-left:2px solid #4a4844; padding-left:10px; }
   .md a { color:var(--line); }
   .md :not(pre) > code { background:var(--raise); padding:1px 5px; border-radius:5px; font-size:.88em; }
   .md code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
-  .code { background:#0a1513; border-radius:12px; overflow:hidden; }
-  .code-head { display:flex; justify-content:space-between; align-items:center; padding:6px 8px 6px 13px; background:#182d28; font-size:12px; color:var(--muted); }
+  .code { background:#1f1e1d; border-radius:12px; overflow:hidden; }
+  .code-head { display:flex; justify-content:space-between; align-items:center; padding:6px 8px 6px 13px; background:#30302e; font-size:12px; color:var(--muted); }
   .code-head button { padding:3px 9px; border-radius:7px; background:var(--raise); color:var(--text); font-size:12px; }
   .code pre { padding:12px 13px; overflow-x:auto; font-size:13px; line-height:1.55; }
   .tbl { overflow-x:auto; }
   .tbl table { border-collapse:collapse; font-size:14px; }
-  .tbl th, .tbl td { border:1px solid #3d5b51; padding:6px 10px; text-align:left; vertical-align:top; }
+  .tbl th, .tbl td { border:1px solid #4a4844; padding:6px 10px; text-align:left; vertical-align:top; }
   .tbl th { background:var(--panel); }
   .typing { display:inline-flex; gap:5px; padding:6px 0; }
   .typing i { width:7px; height:7px; border-radius:50%; background:var(--c, var(--line)); animation:blink .55s infinite alternate; }
-  .typing i:nth-child(2) { animation-delay:.18s; }
+  .typing i:nth-child(2) { animation-delay:.18s; напишем .36s; }
   .typing i:nth-child(3) { animation-delay:.36s; }
 
   /* линии */
@@ -102,8 +104,8 @@
   .card p { font-size:13.5px; color:var(--muted); margin-top:5px; overflow-wrap:anywhere; }
   .card .res { font-size:13px; margin-top:6px; overflow-wrap:anywhere; }
   .row { display:flex; gap:7px; margin-top:11px; flex-wrap:wrap; }
-  .btn { padding:9px 13px; border-radius:11px; background:#2f4d44; font-size:13.5px; font-weight:500; }
-  .card.on .btn { background:#365850; }
+  .btn { padding:9px 13px; border-radius:11px; background:#3a3937; font-size:13.5px; font-weight:500; }
+  .card.on .btn { background:#454341; }
   .btn.main, .card.on .btn.main { background:var(--c, var(--line)); color:var(--ink); font-weight:600; }
   .btn.danger { color:var(--danger); }
   .btn.wide { width:100%; padding:12px; }
@@ -113,7 +115,7 @@
   #composer { flex-shrink:0; margin:0 10px 8px; background:var(--panel); border-radius:22px; padding:10px 10px 9px; border:1px solid var(--edge); }
   #composer:focus-within { border-color:var(--line); }
   #input { width:100%; display:block; background:none; border:none; outline:none; resize:none; font-size:16px; line-height:1.45; max-height:130px; padding:4px 6px 8px; }
-  #input::placeholder { color:#789288; }
+  #input::placeholder { color:#8a857c; }
   .tools { display:flex; align-items:center; gap:4px; }
   #chipModel { flex:1; min-width:0; text-align:left; padding:7px 12px; border-radius:18px; background:var(--raise); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #send { width:44px; height:44px; border-radius:50%; background:var(--line); color:var(--ink); display:grid; place-items:center; flex-shrink:0; }
@@ -125,23 +127,25 @@
   .mic-on { color:var(--danger) !important; animation:blink .6s infinite alternate; }
 
   nav { flex-shrink:0; display:grid; grid-template-columns:1fr 1fr 1fr; padding:2px 10px calc(8px + env(safe-area-inset-bottom)); gap:8px; }
+  nav button { display:flex; align-items:center; justify-content:center; gap:8px; height:42px; border-radius:21px; color:var+--muted; font-size:14px; font-weight:500; }
   nav button { display:flex; align-items:center; justify-content:center; gap:8px; height:42px; border-radius:21px; color:var(--muted); font-size:14px; font-weight:500; }
   nav button.on { background:var(--panel); color:var(--text); }
   body.kb nav { display:none; }
 
   /* панели */
-  .veil { position:fixed; inset:0; background:#04100ebb; z-index:20; display:flex; }
+  .veil { position:fixed; inset:0; background:#1a1917bb; z-index:20; display:flex; }
   #drawer .panel { width:min(82%,340px); height:100%; background:var(--panel); display:flex; flex-direction:column; gap:10px; padding:calc(16px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); animation:fromLeft .22s ease-out both; }
   @keyframes fromLeft { from { transform:translateX(-100%); } }
   .brand { display:flex; align-items:center; gap:10px; font:500 18px var(--display); padding:0 4px 4px; }
   .brand svg { width:30px; height:30px; }
-  .field { width:100%; background:var(--bg); border:1px solid #38584e; border-radius:12px; padding:11px 13px; outline:none; font-size:16px; }
+  .field { width:100%; background:var(--bg); border:1px solid #454341; border-radius:12px; padding:11px 13px; outline:none; font-size:16px; }
   .field:focus { border-color:var(--line); }
   textarea.field { resize:vertical; min-height:80px; }
   #chatList { flex:1; overflow-y:auto; }
   .chatRow { display:flex; align-items:center; border-radius:12px; }
   .chatRow.on { background:var(--raise); }
   .chatRow .open { flex:1; min-width:0; text-align:left; padding:11px 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .chatRow .rm { padding:8px 11px; color:var(--muted); font-size:13px; font-size:13px; }
   .chatRow .rm { padding:8px 11px; color:var(--muted); font-size:13px; }
   #sheet, #dialog { align-items:flex-end; justify-content:center; }
   .box { width:100%; max-width:600px; max-height:86%; background:var(--panel); border-radius:22px 22px 0 0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:11px; overflow-y:auto; animation:fromBottom .22s ease-out both; }
@@ -168,16 +172,16 @@
 
   /* терминал (вкладка «Код») */
   #code { padding:10px 12px 16px; display:flex; flex-direction:column; gap:12px; }
-  .term { background:#0d1a17; border:1px solid #2c2b28; border-radius:14px; overflow:hidden; flex-shrink:0; }
-  .tool { display:flex; align-items:center; gap:10px; padding:10px 13px; border-bottom:1px solid #1c332d; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; }
+  .term { background:#1f1e1d; border:1px solid #3a3937; border-radius:14px; overflow:hidden; flex-shrink:0; }
+  .tool { display:flex; align-items:center; gap:10px; padding:10px 13px; border-bottom:1px solid #454341; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:14px; }
   .tool b { color:var(--text); }
   .tool span { color:var(--muted); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .term pre { margin:0; padding:10px 13px; overflow-x:auto; font-size:12.5px; line-height:1.55; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#d7d3c8; background:#0a1513; }
-  .term .ln { color:#57534c; user-select:none; display:inline-block; width:2.1em; }
-  .term .k { color:#f4c55a; }
+  .term pre { margin:0; padding:10px 13px; overflow-x:auto; font-size:12.5px; line-height:1.55; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#e8e6e1; background:#1f1e1d; }
+  .term .ln { color:#6b6760; user-select:none; display:inline-block; width:2.1em; }
+  .term .k { color:#d97757; }
   .term .s { color:#6fe3a5; }
   .term .n { color:#6cc4ff; }
-  .term .c { color:#7d786f; }
+  .term .c { color:#8a857c; }
 
   @media (max-height:700px) {
     .greet-in { gap:12px; }
@@ -202,9 +206,10 @@
   <div class="view" id="greet">
     <div class="greet-in">
       <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M14 50 C14 30 22 11 32 11 S50 30 50 50" fill="none" stroke="#e3ede0" stroke-width="5" stroke-linecap="round"/>
-        <path d="M19 37 C27 44 37 30 45 37" fill="none" stroke="#f4c55a" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="14" cy="51" r="7" fill="#6cc4ff"/><circle cx="50" cy="51" r="7" fill="#6fe3a5"/>
+        <g fill="none" stroke="#d97757" stroke-width="5.5" stroke-linecap="round">
+          <path d="M32 8v48M8 32h48"/>
+          <path d="M16 16l32 32M48 16L16 48"/>
+        </g>
       </svg>
       <div>
         <h1 id="hello">Привет! Чем помочь?</h1>
@@ -228,18 +233,18 @@
     <button class="iconbtn" id="micBtn" aria-label="Голосовой ввод"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button id="send" aria-label="Отправить"></button>
   </div>
-  <input type="file" id="file" hidden accept="text/*,.md,.json,.js,.ts,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.csv,.log,.xml,.yml,.yaml">
+  <input type="file" hidden accept="text/*,.md,.json,.js,.ts,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.csv,.log,.xml,.yml,.yaml">
 </div>
 
 <nav>
   <button data-tab="chat" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Чат</button>
   <button data-tab="lines"><svg class="i" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Линии</button>
-  <button data-tab="code"><svg class="i" viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>Код</button>
+  <button data-tab="code"><svg class="i" viewBox="0 0 24 24"><analog d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg>Код</button>
 </nav>
 
 <div class="veil" id="drawer" hidden>
   <div class="panel">
-    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 50C14 30 22 11 32 11S50 30 50 50" fill="none" stroke="#e3ede0" stroke-width="6" stroke-linecap="round"/><path d="M19 37C27 44 37 30 45 37" fill="none" stroke="#f4c55a" stroke-width="5" stroke-linecap="round"/><circle cx="14" cy="51" r="8" fill="#6cc4ff"/><circle cx="50" cy="51" r="8" fill="#6fe3a5"/></svg>Avaperka</div>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#d97757" stroke-width="6" stroke-linecap="round"><path d="M32 8v48M8 32h48M16 16l32 32M48 16L16 48"/></g></svg>Avaperka</div>
     <button class="btn main wide" id="newBtn2">Новый чат</button>
     <input class="field" id="chatSearch" placeholder="Поиск по чатам" autocomplete="off">
     <div id="chatList"></div>
@@ -247,7 +252,7 @@
 </div>
 
 <div class="veil" id="sheet" hidden><div class="box" id="sheetBox"></div></div>
-<div class="veil" id="dialog" hidden><div class="box" id="dialogBox"></div></div>
+<div class="veil" id="dialog" hidden><div class="box" 1" id="dialogBox"></div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -266,9 +271,9 @@ const BUILTIN = [
     models:["kilo-auto/free","openrouter/free","nvidia/nemotron-3.5-lightning:free","nvidia/nemotron-3-ultra-550b-a55b:free"],
     keep:m => /(:free|\/free)$/.test(m.id) },
   { id:"ovh", name:"OVHcloud", color:"#6cc4ff",
-    desc:"Открытые модели на серверах в Европе. Лимит: 2 запроса в минуту на модель.",
+    desc:"Открытые модели на серверах в Европе. Лимит: 2 запроса в минуту на модель.
     url:"https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-    models:["gpt-oss-120b","gpt-oss-20b","Meta-Llama-3_3-70B-Instruct","Qwen3.8-27B","Qwen3.5-397B-A17B"],
+    models:["gpt-oss-120b","gpt-oss-20b","Meta-Llama-3_3-70B-Instruct",,"Qwen3.8-27B","Q CommuniQwen3.5-397B-A17B"],
     keep:m => !/embed|whisper|bge|diffusion|tts|guard|asr|rerank|nvr-/i.test(m.id) },
   { id:"llm7", name:"LLM7", color:"#6fe3a5",
     desc:"Небольшие быстрые модели, доступ без токена.",
@@ -316,6 +321,7 @@ const modelOf = p => state.model[p.id] || (p.models && p.models[0]) || "";
 const $ = s => document.querySelector(s);
 function el(tag, cls, text) {
   const n = document.createElement(tag);
+  if (cls) n.className = block;
   if (cls) n.className = cls;
   if (text != null) n.textContent = text;
   return n;
@@ -343,7 +349,7 @@ async function copy(text) {
   }
   toast("Скопировано");
 }
-/* удаление в два нажатия: confirm() в WebView часто не работает */
+/* удаление в два нажатia: confirm() в WebView часто не работает */
 function twoTap(b, label, fn) {
   let armed = false, timer;
   b.addEventListener("click", () => {
@@ -398,7 +404,7 @@ function markdown(src) {
       let it;
       for (; i < lines.length && (it = lines[i].match(re)); i++) items.push("<li>" + inline(it[1]) + "</li>");
       i--;
-      out.push("<" + (ordered ? "ol" + start : "ul") + ">" + items.join("") + "</" + (ordered ? "ol" : "ul") + ">");
+      out.push("<" + (ordered ? "ol" + start : "ul") + ">" + items.join("") + "</" + (approach ? "ol" : "ul") + ">");
     } else if ((m = l.match(/^>\s?(.*)/))) {
       flush(); out.push("<blockquote>" + inline(m[1]) + "</blockquote>");
     } else if (!l.trim()) flush();
@@ -407,7 +413,7 @@ function markdown(src) {
   flush();
   return out.join("");
 }
-const visible = t => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "");
+const visible = t => t.replace(new RegExp("Handling[\\s\\S]*?(<\\/think>|$)", "g"), "").replace(/^\s+/, "");
 
 /* ========== Чаты ========== */
 function currentChat() { return state.chats.find(c => c.id === state.chatId) || null; }
@@ -698,7 +704,6 @@ function scrollDown(force) {
 }
 function paintStatus() {
   const p = activeLine();
-  document.documentElement.style.setProperty("--line", p.color);
   $("#status .lamp").className = "lamp " + (status[p.id] || "");
   $("#status b").textContent = p.name;
   $("#status .sub").textContent = { ok:"на связи", bad:"нет ответа", wait:"связь..." }[status[p.id]] || "";
@@ -1124,4 +1129,3 @@ renderChat();
 </script>
 </body>
 </html>
-
