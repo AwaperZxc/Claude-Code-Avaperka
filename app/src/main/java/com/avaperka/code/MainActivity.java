@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView web;
-    private static final String WEB_CLIENT_ID = "ПОСТАВЬ_СЮДА_WEB_CLIENT_ID.apps.googleusercontent.com";
+    private static final String WEB_CLIENT_ID = "539841258025-qtr8jh9uiu6eag8uo1uonf75f2r8kcjg.apps.googleusercontent.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
