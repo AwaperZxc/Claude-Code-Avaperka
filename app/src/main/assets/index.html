@@ -109,15 +109,6 @@
   @keyframes snowDrop { 0% { transform:translateY(0); opacity:0; } 18% { opacity:.85; } 90% { opacity:.5; } 100% { transform:translateY(32px); opacity:0; } }
   #greet h1 { font:500 25px/1.25 var(--display); letter-spacing:-.01em; }
   #greet p { color:var(--muted); margin-top:8px; }
-  #jacks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .jack { display:flex; align-items:center; gap:11px; padding:12px; border-radius:16px; background:var(--panel); text-align:left; border:1px solid transparent; min-width:0; }
-  .jack.on { border-color:var(--c); background:var(--raise); }
-  .socket { width:30px; height:30px; border-radius:50%; border:3px solid var(--c); display:grid; place-items:center; flex-shrink:0; background:var(--bg); }
-  .socket i { width:8px; height:8px; border-radius:50%; background:#000a; transition:all .2s; }
-  .jack.on .socket i { width:16px; height:16px; background:var(--c); }
-  .jack div { min-width:0; }
-  .jack b { display:block; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .jack small { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ideas { display:flex; flex-wrap:wrap; gap:8px; }
   .ideas button { padding:8px 13px; border-radius:19px; border:1px solid #4a4844; font-size:13.5px; }
   .ideas button:active { background:var(--raise); }
@@ -273,6 +264,10 @@
   #send { width:44px; height:44px; border-radius:50%; background:var(--line); color:var(--ink); display:grid; place-items:center; flex-shrink:0; }
   #send svg.i { stroke-width:2.4; }
   #send:active { transform:scale(.92); }
+  #autoBtn { flex-shrink:0; align-self:center; height:36px; padding:0 12px; border-radius:18px; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--muted); background:var(--raise); border:1px solid var(--edge); transition:color .2s, background .2s, box-shadow .2s; }
+  #autoBtn.on { color:#fff; border-color:transparent; background:linear-gradient(135deg,#d97757,#e8835a); animation:autoPulse 2.2s ease-in-out infinite; }
+  body.light #autoBtn.on { background:linear-gradient(135deg,#b35530,#d97757); }
+  @keyframes autoPulse { 0%,100% { box-shadow:0 0 5px rgba(217,119,87,.35); } 50% { box-shadow:0 0 14px rgba(255,154,107,.6); } }
   #fileChip { display:flex; align-items:center; gap:8px; font-size:13px; background:var(--raise); border-radius:10px; padding:5px 6px 5px 10px; margin-bottom:6px; }
   #fileChip span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #fileChip button { padding:0 8px; font-size:18px; }
@@ -346,6 +341,9 @@
   .mcard.on { color:var(--line); }
   .mcard.on small { color:var(--line); }
   .mcard .tick { color:var(--line); font-size:18px; flex-shrink:0; }
+  .mgroup { display:flex; align-items:center; gap:8px; padding:12px 14px 5px; font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; }
+  .mgroup i { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .mgroup .mcur { margin-left:auto; font-size:11px; color:var(--line); text-transform:none; letter-spacing:0; font-weight:500; }
   label { display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }
   label .field { color:var(--text); }
   .switch { flex-direction:row; align-items:center; justify-content:space-between; gap:14px; color:var(--text); font-size:14.5px; }
@@ -418,19 +416,18 @@
     .greet-in { gap:12px; }
     #greet .mark, #greet p { display:none; }
     #greet h1 { font-size:21px; }
-    .jack { padding:9px 10px; }
   }
-  body.kb #jacks, body.kb #greet .mark, body.kb #greet p { display:none; }
+  body.kb #greet .mark, body.kb #greet p { display:none; }
   body.light { --bg:#f4f2ec; --panel:#ffffff; --raise:#eae7de; --edge:#0000001a; --text:#262624; --muted:#827c6f; --paper:#262624; --ink:#f4f2ec; }
   body.light #status, body.light #composer, body.light nav button.on { background:rgba(255,255,255,.75); border-color:rgba(0,0,0,.08); box-shadow:0 2px 14px rgba(70,55,40,.08), inset 0 1px 0 rgba(255,255,255,.85); }
-  body.light .jack, body.light .card, body.light .acc, body.light .group, body.light .box, body.light .btn, body.light .acts button, body.light .m, body.light .field, body.light .gbtn { box-shadow:0 1px 3px rgba(70,55,40,.07); }
+  body.light .card, body.light .acc, body.light .group, body.light .box, body.light .btn, body.light .acts button, body.light .m, body.light .field, body.light .gbtn { box-shadow:0 1px 3px rgba(70,55,40,.07); }
   body.light .btn { background:#ffffff; color:#262624; border:1px solid #e3ded2; }
   body.light .btn.main { background:var(--line); color:#fff; border-color:transparent; }
   body.light .card.on .btn { background:#f0ece2; }
   body.light .btn.danger, body.light .row2.danger-row { color:var(--danger); }
   body.light .snow i { background:#b9d2ff; }
   body.light .term { border-color:#d8d2c4; }
-  body.light .jack, body.light .card, body.light .acc, body.light .row2, body.light .field { border-color:#e3ded2; }
+  body.light .card, body.light .acc, body.light .row2, body.light .field { border-color:#e3ded2; }
   body.light .ideas button { background:#fff; border-color:#d8d2c4; }
   body.light .ideas button:active { background:var(--raise); }
   body.light .code, body.light .term, body.light .term-in { background:#2b2a28; }
@@ -533,9 +530,8 @@
       <div class="drift" id="drift"></div>
       <div>
         <h1 id="hello">Привет! Чем помочь?</h1>
-        <p>Выбери линию и пиши. Если бесплатная линия молчит, подключусь к следующей.</p>
+        <p>Выбери модель внизу — там все линии. Если бесплатная молчит, подключусь к следующей.</p>
       </div>
-      <div id="jacks"></div>
       <div class="ideas" id="ideas"></div>
     </div>
   </div>
@@ -564,6 +560,7 @@
     <button class="iconbtn" id="photoBtn" aria-label="Прикрепить фото"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M9 6l1.5-2h3L15 6"/></svg></button>
     <button id="chipModel"></button>
     <button class="iconbtn" id="micBtn" aria-label="Голосовой ввод"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="autoBtn" aria-label="АВТО-режим" aria-pressed="false">АВТО</button>
     <button id="send" aria-label="Отправить"></button>
   </div>
   <input type="file" id="file" hidden accept="text/*,.md,.json,.js,.ts,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.csv,.log,.xml,.yml,.yaml">
@@ -639,7 +636,7 @@ const KEY = "avaperka.v2";
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function loadState() {
   const base = { own:[], active:"pollinations", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
-                 settings:{ failover:true, lite:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true } };
+                 settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true } };
   const saved = readJSON(KEY);
   if (saved) return Object.assign(base, saved, { settings:Object.assign(base.settings, saved.settings) });
   // перенос своих серверов из прошлой версии
@@ -838,6 +835,7 @@ async function getModels(p) {
 /* один запрос к линии; onText получает весь накопленный ответ */
 async function ask(p, model, messages, ctrl, onText) {
   let timer, timedOut = false;
+  ask.usage = null;
   const arm = () => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, 45000); };
   arm();
   try {
@@ -847,9 +845,11 @@ async function ask(p, model, messages, ctrl, onText) {
     });
     if (!res.ok) throw await httpError(res);
     let full = "";
+    let usage = null;
     if (!(res.headers.get("content-type") || "").includes("event-stream") || !res.body) {
       const data = await res.json();
       full = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      if (data.usage) usage = data.usage;
       if (!full) throw new Error((data.error && data.error.message) || "пустой ответ");
       onText(full);
     } else {
@@ -863,6 +863,7 @@ async function ask(p, model, messages, ctrl, onText) {
         let j;
         try { j = JSON.parse(d); } catch (e) { return; }
         if (j.error) throw new Error(j.error.message || "ошибка сервера");
+        if (j.usage) usage = j.usage;
         const piece = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
         if (piece) { full += piece; onText(full); }
       };
@@ -878,6 +879,7 @@ async function ask(p, model, messages, ctrl, onText) {
       eat(buf);
     }
     if (!visible(full)) throw new Error("пустой ответ");
+    ask.usage = usage;
     return full;
   } catch (e) {
     if (timedOut) { const t = new Error("timeout"); t.timeout = true; throw t; }
@@ -948,74 +950,125 @@ function send() {
   generate(chat);
 }
 
+/* АВТО-дожим: если линии молчат или ответ оборвался — обходим их по кругу */
+const AUTO_ROUNDS = 4;
+const AUTO_PAUSE = 1200;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function usageOf(usage, histChars, text) {
+  if (usage) {
+    const t = (usage.prompt_tokens || 0) + (usage.completion_tokens || 0);
+    if (t) return { n:t, exact:true };
+  }
+  return { n:Math.round((histChars + (text || "").length) / 4), exact:false };
+}
 async function generate(chat) {
   const first = activeLine();
-  const queue = [first];
-  // свои серверы никогда не подменяем чужими: переписка не должна уйти на сторону
-  if (!first.own && state.settings.failover) queue.push(...BUILTIN.filter(p => p.id !== first.id));
+  const own = !!first.own;
+  const auto = !!state.settings.auto;
 
   const me = job = { chat, stopped:false, ctrl:null, node:null };
   const errors = [];
-  paintSend();
-  renderChat();
+  let best = null; // лучший частичный ответ, если дожать не удалось
+  let reqs = 0, done = false;
+  paintSend(); renderChat();
 
-  for (const p of queue) {
-    if (me.stopped) break;
-    const model = modelOf(p);
-    const reply = { role:"assistant", content:"", via:p.name + (model ? " · " + model : ""), color:p.color, t0:Date.now() };
-    me.ctrl = new AbortController();
-    me.node = botNode(reply, true);
-    if (state.chatId === chat.id) { $("#chat").appendChild(me.node); scrollDown(true); }
-    status[p.id] = "wait"; paintStatus();
+  // свои серверы не подменяем чужими: переписка не должна уйти на сторону
+  const pool = own || !state.settings.failover ? [first] : [first, ...BUILTIN.filter(p => p.id !== first.id)];
+  const MAX = auto ? AUTO_ROUNDS : 1;
 
-    let frame = 0;
-    const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { stopThink(me.node); me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); scrollDown(); paintCode(t); } };
-    try {
-      await ask(p, model, history(chat, p), me.ctrl, full => { reply.content = full; if (!frame) frame = requestAnimationFrame(paint); });
-      cancelAnimationFrame(frame);
-      status[p.id] = "ok";
-      reply.content = visible(reply.content);
-      reply.t = Date.now();
-      reply.dur = Math.round((reply.t - reply.t0) / 100) / 10;
-      reply.cps = Math.round(reply.content.length / Math.max(reply.dur, 0.1));
-      chat.messages.push(reply);
-      if (p.id !== first.id && !me.stopped) {
-        setActive(p.id);
-        toast(first.name + " молчит, переключил на " + p.name);
-      }
-      return finish(me);
-    } catch (e) {
-      cancelAnimationFrame(frame);
-      stopThink(me.node);
-      me.node.remove();
-      const partial = visible(reply.content);
-      if (me.stopped || partial) {
-        delete status[p.id];
-        if (partial) {
-          reply.content = partial;
-          reply.via += me.stopped ? " · остановлено" : " · ответ оборвался";
-          reply.t = Date.now();
-          reply.dur = Math.round((reply.t - reply.t0) / 100) / 10;
-          reply.cps = Math.round(reply.content.length / Math.max(reply.dur, 0.1));
-          chat.messages.push(reply);
+  for (let round = 0; round < MAX && !done && !me.stopped; round++) {
+    const off = round % pool.length;
+    const queue = pool.slice(off).concat(pool.slice(0, off));
+    for (const p of queue) {
+      if (me.stopped) break;
+      const model = modelOf(p);
+      const reply = { role:"assistant", content:"", via:p.name + (model ? " · " + model : ""), color:p.color, t0:Date.now() };
+      if (reqs > 0) reply.via += " · АВТО";
+      me.ctrl = new AbortController();
+      me.node = botNode(reply, true);
+      if (state.chatId === chat.id) { $("#chat").appendChild(me.node); scrollDown(true); }
+      status[p.id] = "wait"; paintStatus();
+
+      let frame = 0, histChars = 0;
+      const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { stopThink(me.node); me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); scrollDown(); paintCode(t); } };
+      try {
+        const hist = history(chat, p);
+        histChars = hist.reduce((a, m) => a + (typeof m.content === "string" ? m.content.length : 400), 0);
+        reqs++;
+        await ask(p, model, hist, me.ctrl, full => { reply.content = full; if (!frame) frame = requestAnimationFrame(paint); });
+        cancelAnimationFrame(frame);
+        status[p.id] = "ok";
+        reply.content = visible(reply.content);
+        reply.t = Date.now();
+        reply.dur = Math.round((reply.t - reply.t0) / 100) / 10;
+        reply.cps = Math.round(reply.content.length / Math.max(reply.dur, 0.1));
+        const u = usageOf(ask.usage, histChars, reply.content);
+        reply.tokens = u.n; reply.tokensExact = u.exact;
+        reply.reqs = reqs;
+        reply.round = round + 1;
+        chat.messages.push(reply);
+        if (p.id !== first.id && !me.stopped) {
+          setActive(p.id);
+          toast(first.name + " молчит, переключил на " + p.name + (reqs > 1 ? " (АВТО)" : ""));
         }
-        return finish(me);
+        done = true;
+        break;
+      } catch (e) {
+        cancelAnimationFrame(frame);
+        stopThink(me.node);
+        me.node.remove();
+        const partial = visible(reply.content);
+        if (partial && (!best || partial.length > best.content.length)) {
+          best = { content:partial, via:reply.via + " · ответ оборвался", color:reply.color,
+                   dur:Math.round((Date.now() - reply.t0) / 100) / 10, reqs };
+        }
+        if (me.stopped || (partial && !auto)) {
+          delete status[p.id];
+          if (partial) {
+            reply.content = partial;
+            reply.via += me.stopped ? " · остановлено" : " · ответ оборвался";
+            reply.t = Date.now();
+            reply.dur = Math.round((reply.t - reply.t0) / 100) / 10;
+            reply.cps = Math.round(reply.content.length / Math.max(reply.dur, 0.1));
+            const u = usageOf(ask.usage, histChars, partial);
+            reply.tokens = u.n; reply.tokensExact = u.exact;
+            reply.reqs = reqs;
+            chat.messages.push(reply);
+          }
+          done = true;
+          break;
+        }
+        status[p.id] = "bad";
+        errors.push(p.name + ": " + explain(e));
       }
-      status[p.id] = "bad";
-      errors.push(p.name + ": " + explain(e));
+    }
+    if (done || me.stopped) break;
+    if (auto && round < MAX - 1) {
+      const next = pool[(round + 1) % pool.length];
+      toast("АВТО: круг " + (round + 2) + " из " + MAX + " · линия " + next.name);
+      await sleep(AUTO_PAUSE);
     }
   }
 
-  if (!me.stopped) {
-    const q = [...chat.messages].reverse().find(m => m.role === "user");
-    const lite = state.settings.lite && q && liteAnswer(q.show || "");
-    const why = errors.map(e => "• " + e).join("\n");
-    chat.messages.push(lite
-      ? { role:"lite", content:lite + "\n\n" + why }
-      : { role:"error", content:(navigator.onLine === false ? "Нет интернета.\n" : "Ответ не получен.\n") + why });
+  if (!done && !me.stopped) {
+    if (best) {
+      const u = usageOf(null, 0, best.content);
+      const reply = { role:"assistant", content:best.content, via:best.via + " · АВТО не дожал", color:best.color,
+                      t:Date.now(), dur:best.dur, cps:Math.round(best.content.length / Math.max(best.dur, 0.1)),
+                      tokens:u.n, tokensExact:u.exact, reqs:best.reqs };
+      chat.messages.push(reply);
+    } else {
+      const q = [...chat.messages].reverse().find(m => m.role === "user");
+      const lite = state.settings.lite && q && liteAnswer(q.show || "");
+      const why = errors.map(e => "• " + e).join("\n");
+      chat.messages.push(lite
+        ? { role:"lite", content:lite + "\n\n" + why }
+        : { role:"error", content:(navigator.onLine === false ? "Нет интернета.\n" : (auto ? "АВТО перепробовал все линии " + MAX + " круга — ответа нет.\n" : "Ответ не получен.\n")) + why });
+    }
   }
   finish(me);
 }
+
 function logType(s) {
   if (s.startsWith("$ ")) return "cmd";
   if (/агент ·/.test(s)) return "agent";
@@ -1072,6 +1125,7 @@ function retry() {
 function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString("ru-RU", { timeZone:"Europe/Moscow", hour:"2-digit", minute:"2-digit" });
 }
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 function botNode(m, typing) {
   const n = el("div", "msg " + (m.role === "error" ? "fail" : "bot"));
   if (m.color) n.style.setProperty("--c", m.color);
@@ -1146,9 +1200,14 @@ function renderChat() {
     const acts = el("div", "acts");
     if (m.role === "assistant") acts.appendChild(btn(null, "Копировать", () => copy(m.content)));
     if (i === msgs.length - 1 && !job) acts.appendChild(btn(null, m.role === "assistant" ? "Ответить заново" : "Повторить", retry));
-    if (m.role === "assistant" && m.dur != null)
-      n.appendChild(el("span", "stamp", m.dur + " с · " + m.cps + " симв./с · " + (m.t ? fmtTime(m.t) : "")));
-    else if (m.t) n.appendChild(el("span", "stamp", fmtTime(m.t)));
+    if (m.role === "assistant" && m.dur != null) {
+      const parts = [m.dur + " с", m.cps + " симв./с"];
+      if (m.tokens) parts.push((m.tokensExact ? "" : "~") + fmtNum(m.tokens) + " токенов");
+      if (m.reqs > 1) parts.push(fmtNum(m.reqs) + " запр.");
+      if (m.round > 1) parts.push("АВТО · круг " + m.round);
+      if (m.t) parts.push(fmtTime(m.t));
+      n.appendChild(el("span", "stamp", parts.join(" · ")));
+    } else if (m.t) n.appendChild(el("span", "stamp", fmtTime(m.t)));
     if (acts.children.length) n.appendChild(acts);
     box.appendChild(n);
   });
@@ -1168,26 +1227,17 @@ function paintStatus() {
   chip.textContent = "";
   chip.appendChild(el("span", null, modelOf(p) || "Выбрать модель"));
 }
+function paintAuto() {
+  const b = $("#autoBtn");
+  if (b) { b.classList.toggle("on", !!state.settings.auto); b.setAttribute("aria-pressed", state.settings.auto ? "true" : "false"); }
+}
 function paintSend() {
   $("#send").innerHTML = job
     ? '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>'
     : '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   $("#send").setAttribute("aria-label", job ? "Остановить" : "Отправить");
 }
-function renderJacks() {
-  const box = $("#jacks");
-  box.textContent = "";
-  allLines().forEach(p => {
-    const b = btn("jack" + (p.id === activeLine().id ? " on" : ""), null, () => setActive(p.id));
-    b.style.setProperty("--c", p.color);
-    b.setAttribute("aria-pressed", p.id === activeLine().id);
-    const socket = el("span", "socket"); socket.appendChild(el("i"));
-    const t = el("div");
-    t.append(el("b", null, p.name), el("small", null, modelOf(p) || "нет модели"));
-    b.append(socket, t);
-    box.appendChild(b);
-  });
-}
+function renderJacks() { /* розетки убраны, модели переключаются в нижнем листе */ }
 function setActive(id) {
   state.active = id;
   save(); paintStatus(); renderJacks(); renderLines();
@@ -1252,10 +1302,9 @@ function boxHead(title) {
 }
 
 function openModels() {
-  const p = activeLine();
   const box = $("#sheetBox");
   box.textContent = "";
-  const ids = [...new Set([...(state.extra[p.id] || []), ...(fetched[p.id] || p.models || [])])];
+  const groups = allLines().map(p => ({ line:p, ids:[...new Set([...(state.extra[p.id] || []), ...(fetched[p.id] || p.models || [])])] }));
   const DESC = [
     [/gpt-oss|gpt-4|gpt-5/i, "Мощные общие задачи"],
     [/opus/i, "Для сложной работы и длинных задач"],
@@ -1272,21 +1321,33 @@ function openModels() {
   const title = id => id.split("/").pop().replace(/[-_:]/g, " ");
   const list = el("div", "mlist");
   const search = el("input", "field"); search.placeholder = "Поиск или своя модель, например gemma2:2b";
-  const note = el("div", "hint", "Загружаю список с сервера...");
-  const pick = id => {
-    state.model[p.id] = id; save(); paintStatus(); renderJacks(); closeAll();
-    toast("Модель: " + title(id));
+  const note = el("div", "hint", "Загружаю списки моделей с серверов...");
+  const pick = (line, id) => {
+    state.model[line.id] = id;
+    if (state.active !== line.id) { state.active = line.id; renderLines(); }
+    save(); paintStatus(); closeAll();
+    toast("Модель: " + title(id) + " · " + line.name);
   };
   const draw = q => {
     list.textContent = "";
-    ids.filter(id => !q || id.toLowerCase().includes(q)).forEach(id => {
-      const card = el("button", "mcard" + (id === modelOf(p) ? " on" : ""));
-      const left = el("div");
-      left.append(el("b", null, title(id)), el("small", null, describe(id)));
-      card.appendChild(left);
-      if (id === modelOf(p)) card.appendChild(el("span", "tick", "✓"));
-      card.addEventListener("click", () => pick(id));
-      list.appendChild(card);
+    groups.forEach(g => {
+      const ids = g.ids.filter(id => !q || id.toLowerCase().includes(q));
+      if (!ids.length) return;
+      const head = el("div", "mgroup");
+      const dot = el("i"); dot.style.background = g.line.color;
+      head.append(dot, el("b", null, g.line.name));
+      if (g.line.id === state.active) head.appendChild(el("span", "mcur", "активна"));
+      list.appendChild(head);
+      ids.forEach(id => {
+        const cur = g.line.id === state.active && id === modelOf(g.line);
+        const card = el("button", "mcard" + (cur ? " on" : ""));
+        const left = el("div");
+        left.append(el("b", null, title(id)), el("small", null, describe(id)));
+        card.appendChild(left);
+        if (cur) card.appendChild(el("span", "tick", "✓"));
+        card.addEventListener("click", () => pick(g.line, id));
+        list.appendChild(card);
+      });
     });
     if (!list.children.length) list.appendChild(el("div", "hint", q ? "Не нашлось. Нажми Enter — добавлю как свою модель." : "Список пуст — впиши модель в поле ниже."));
   };
@@ -1296,19 +1357,26 @@ function openModels() {
     if (e.key !== "Enter") return;
     const id = search.value.trim();
     if (!id) return;
+    const p = activeLine();
     state.extra[p.id] = [...new Set([id, ...(state.extra[p.id] || [])])];
-    pick(id);
+    pick(p, id);
   });
   box.append(boxHead("Модель"), list, search, note);
   $("#sheet").hidden = false;
-  getModels(p).then(got => {
-    if (got.length) {
-      fetched[p.id] = got;
-      got.forEach(id => { if (!ids.includes(id)) ids.push(id); });
-      note.hidden = true;
+  let pending = 0;
+  groups.forEach(g => {
+    if (fetched[g.line.id]) return;
+    pending++;
+    getModels(g.line).then(got => {
+      if (!got.length) return;
+      fetched[g.line.id] = got;
+      got.forEach(id => { if (!g.ids.includes(id)) g.ids.push(id); });
       draw(search.value.trim().toLowerCase());
-    } else note.textContent = "Сервер не дал список — впиши модель в поле ниже.";
-  }).catch(() => { note.textContent = "Список не загрузился — впиши модель в поле ниже."; });
+    }).catch(() => {}).finally(() => {
+      if (--pending === 0) note.hidden = groups.some(x => fetched[x.line.id]);
+    });
+  });
+  if (!pending) note.hidden = true;
 }
 
 function showSettings() {
@@ -1468,7 +1536,7 @@ function openSettings() {
     location.reload();
   });
   const wipeNote = el("p", "note", "Полный сброс стирает чаты, артефакты, свои серверы и настройки на этом телефоне. Линии бесплатных шлюзов вернутся по умолчанию.");
-  page.append(head, acc, gbtn, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
+  page.append(head, acc, gbtn, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("АВТО-дожим", "Если ответ оборвался или линии молчат — сам повторяет запрос и обходит линии по кругу", "auto"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
 }
 
 function openAppearance() {
@@ -2115,9 +2183,14 @@ IDEAS.forEach(([label, start]) => $("#ideas").appendChild(btn(null, label, () =>
   const i = $("#input"); i.value = start; grow(); i.focus(); i.setSelectionRange(start.length, start.length);
 })));
 
-$("#send").addEventListener("click", () => job ? stop() : send());
+$("#autoBtn").addEventListener("click", () => {
+  state.settings.auto = !state.settings.auto;
+  save(); paintAuto();
+  toast(state.settings.auto ? "АВТО включён: сам дожимает запросы" : "АВТО выключен");
+});
 $("#input").addEventListener("input", grow);
 $("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("#send").addEventListener("click", () => { job ? stop() : send(); });
 $("#status").addEventListener("click", async () => {
   const p = activeLine();
   status[p.id] = "wait"; paintStatus();
@@ -2202,6 +2275,7 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", onVi
 window.addEventListener("resize", onViewport);
 
 paintHello();
+paintAuto();
 paintSend();
 paintTheme();
 paintStatus();
