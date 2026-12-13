@@ -87,7 +87,26 @@
   /* главный экран: коммутатор */
   #greet { display:flex; flex-direction:column; padding:8px 18px 14px; }
   .greet-in { margin:auto 0; display:flex; flex-direction:column; gap:18px; }
-  .mark { width:54px; height:54px; }
+  .mark { width:54px; height:54px; animation:spin 8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .snowbox { position:relative; width:54px; height:30px; margin:-22px 0 -10px; pointer-events:none; }
+  .sun { display:none; position:relative; width:46px; height:46px; margin:2px 0 4px; border-radius:50%; background:radial-gradient(circle at 38% 35%, #fff9d6 0%, #ffe08a 45%, #ffb840 100%); box-shadow:0 0 22px rgba(255,186,80,.5), 0 0 55px rgba(255,186,80,.22); animation:sunPulse 4.5s ease-in-out infinite; }
+  .sun::before { content:""; position:absolute; inset:-14px; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,190,90,.5) 0deg 7deg, transparent 7deg 24deg); -webkit-mask:radial-gradient(circle, transparent 55%, #000 56%, #000 78%, transparent 79%); mask:radial-gradient(circle, transparent 55%, #000 56%, #000 78%, transparent 79%); animation:sunRays 22s linear infinite; }
+  body.light .sun { display:block; }
+  @keyframes sunPulse { 0%,100% { box-shadow:0 0 22px rgba(255,186,80,.5), 0 0 55px rgba(255,186,80,.22); } 50% { box-shadow:0 0 30px rgba(255,186,80,.7), 0 0 75px rgba(255,186,80,.32); } }
+  @keyframes sunRays { to { transform:rotate(360deg); } }
+  .drift { position:relative; z-index:2; width:88px; height:26px; margin:-44px 0 2px; border-radius:55% 75% 0 0/100% 80% 0 0; background:radial-gradient(130% 170% at 32% 110%, #eef2f8 0%, #d9e2f0 45%, #b9c8e0 100%); opacity:.92; filter:blur(.4px); }
+  .drift::before { content:""; position:absolute; left:10px; top:-6px; width:36px; height:15px; border-radius:50% 50% 0 0/100% 100% 0 0; background:#e6ecf6; opacity:.95; }
+  .drift::after { content:""; position:absolute; left:0; right:0; top:-9px; height:11px; background:linear-gradient(180deg, transparent, rgba(233,238,247,.5)); filter:blur(3px); }
+  body.light .drift { background:radial-gradient(130% 170% at 32% 110%, #ffffff 0%, #eef3fb 45%, #d5e1f2 100%); opacity:1; }
+  body.light .drift::before { background:#ffffff; }
+  body.light .drift::after { background:linear-gradient(180deg, transparent, rgba(255,255,255,.6)); }
+  .drift i { position:absolute; top:-4px; font-size:11px; line-height:1; color:#fff; text-shadow:0 0 6px rgba(255,255,255,.7); opacity:0; animation:chipFly 1.3s ease-out forwards; }
+  body.light .drift i { color:#5a8dd6; text-shadow:none; }
+  @keyframes chipFly { 0% { transform:translate(0,0) rotate(0deg) scale(1); opacity:.9; } 70% { opacity:.65; } 100% { transform:translate(var(--dx),var(--dy)) rotate(var(--rot,180deg)) scale(.5); opacity:0; } }
+  .snowbox i { position:absolute; top:-4px; width:4px; height:4px; border-radius:50%; background:#fff; opacity:0; animation:snowDrop 3s linear infinite; }
+  body.light .snowbox i { background:#5a8dd6; }
+  @keyframes snowDrop { 0% { transform:translateY(0); opacity:0; } 18% { opacity:.85; } 90% { opacity:.5; } 100% { transform:translateY(32px); opacity:0; } }
   #greet h1 { font:500 25px/1.25 var(--display); letter-spacing:-.01em; }
   #greet p { color:var(--muted); margin-top:8px; }
   #jacks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -318,12 +337,24 @@
 <main>
   <div class="view" id="greet">
     <div class="greet-in">
+      <div class="sun"></div>
+      <div class="snowbox" id="snowTop"></div>
       <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
-        <g fill="none" stroke="#d97757" stroke-width="5.5" stroke-linecap="round">
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff5f5f"/>
+            <stop offset="25%" stop-color="#f4c55a"/>
+            <stop offset="50%" stop-color="#6fe3a5"/>
+            <stop offset="75%" stop-color="#6cc4ff"/>
+            <stop offset="100%" stop-color="#c2a8ff"/>
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke="url(#rg)" stroke-width="5.5" stroke-linecap="round">
           <path d="M32 8v48M8 32h48"/>
           <path d="M16 16l32 32M48 16L16 48"/>
         </g>
       </svg>
+      <div class="drift" id="drift"></div>
       <div>
         <h1 id="hello">Привет! Чем помочь?</h1>
         <p>Выбери линию и пиши. Если бесплатная линия молчит, подключусь к следующей.</p>
@@ -1380,7 +1411,16 @@ function grow() {
   i.style.height = Math.min(i.scrollHeight, 130) + "px";
 }
 let rec = null;
+let voiceBase = "";
 function voice() {
+  if (window.AndroidAuth && window.AndroidAuth.startVoice) {
+    if (rec) { rec = null; $("#micBtn").classList.remove("mic-on"); window.AndroidAuth.stopVoice(); return; }
+    voiceBase = $("#input").value;
+    rec = true;
+    $("#micBtn").classList.add("mic-on");
+    window.AndroidAuth.startVoice();
+    return;
+  }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return toast("Здесь голос не поддерживается. Нажми микрофон на клавиатуре.");
   if (rec) return rec.stop();
@@ -1397,6 +1437,21 @@ function voice() {
   try { rec.start(); $("#micBtn").classList.add("mic-on"); }
   catch (e) { rec = null; toast("Микрофон недоступен"); }
 }
+window.onVoicePartial = text => {
+  if (!text) return;
+  $("#input").value = (voiceBase ? voiceBase + " " : "") + text;
+  grow();
+};
+window.onVoiceFinal = text => {
+  if (text) { $("#input").value = (voiceBase ? voiceBase + " " : "") + text; grow(); }
+  rec = null;
+  $("#micBtn").classList.remove("mic-on");
+};
+window.onVoiceError = msg => {
+  rec = null;
+  $("#micBtn").classList.remove("mic-on");
+  toast(msg || "Не расслышал, попробуй ещё раз");
+};
 let fullHeight = window.innerHeight, lastWidth = window.innerWidth;
 function onViewport() {
   const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -1566,6 +1621,35 @@ function paintHello() {
   const name = state.settings.name.trim();
   $("#hello").textContent = (name ? name + ", " + part.charAt(0).toLowerCase() + part.slice(1) : part) + " Что делаем?";
 }
+(function makeSnowTop() {
+  const box = document.getElementById("snowTop");
+  if (!box) return;
+  for (let n = 0; n < 7; n++) {
+    const f = el("i");
+    f.style.left = (n * 13 + Math.random() * 8) + "%";
+    f.style.animationDelay = (-Math.random() * 3).toFixed(2) + "s";
+    f.style.animationDuration = (2.4 + Math.random() * 1.8).toFixed(2) + "s";
+    box.appendChild(f);
+  }
+})();
+(function driftChips() {
+  const d = document.getElementById("drift");
+  if (!d) return;
+  setInterval(() => {
+    if (document.hidden) return;
+    for (let n = 0; n < 1 + Math.round(Math.random()); n++) {
+      const c = el("i");
+      c.style.left = (18 + Math.random() * 64) + "%";
+      c.textContent = "❄";
+      c.style.setProperty("--dx", (Math.random() * 220 - 110).toFixed(0) + "px");
+      c.style.setProperty("--dy", (-24 - Math.random() * 62).toFixed(0) + "px");
+      c.style.setProperty("--rot", (Math.random() * 720 - 360).toFixed(0) + "deg");
+      c.style.fontSize = (9 + Math.random() * 6).toFixed(0) + "px";
+      d.appendChild(c);
+      setTimeout(() => c.remove(), 1400);
+    }
+  }, 650);
+})();
 const IDEAS = [
   ["Объясни просто", "Объясни простыми словами: "],
   ["Напиши код", "Напиши код, который "],
