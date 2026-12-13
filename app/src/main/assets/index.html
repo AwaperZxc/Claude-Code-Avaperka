@@ -946,7 +946,20 @@ function history(chat, p) {
   const base = state.settings.system.trim();
   let sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
   if (state.settings.agentPhone) {
-    sys += "\n\nТы управляешь телефоном пользователя командами в блоках кода с меткой phone. Команды (по одной в строке): tap X Y — нажать в точке; swipe X1 Y1 X2 Y2 мс — провести пальцем; text <текст> — ввести текст в активное поле; back — назад; home — на главный экран; screen — получить список видимых элементов экрана в формате «X,Y название». Порядок работы: сначала вызови screen, найди нужный элемент по его координатам, затем действуй. После каждого блока phone в него дописывается результат строкой, начинающейся с →: жди его перед следующим шагом и строй план по полученным координатам. Пример:\n```phone\nscreen\n```";
+    sys += "\n\n" + [
+      "У тебя есть доступ к управлению телефоном пользователя.",
+      "Ты выполняешь действия командами внутри блока кода с меткой phone. Формат блока строго такой:",
+      "строка из трёх апострофов, затем на той же строке слово phone, затем с новой строки команды, затем закрывающие три апострофа на отдельной строке.",
+      "Никогда не пиши апострофы внутри строки обычного текста — блок всегда начинается с новой строки.",
+      "Команды: tap X Y — нажать в точке; swipe X1 Y1 X2 Y2 MS — провести пальцем; text ТЕКСТ — ввести текст в активное поле ввода; back — назад; home — на главный экран; screen — получить список видимых элементов с их координатами.",
+      "Порядок работы: сначала вызови screen, чтобы понять, что сейчас на экране, затем действуй по координатам из результата.",
+      "За один блок пиши 1–2 команды и жди результат — он придёт тебе следующим сообщением в блоке phone со строками вида: команда → результат.",
+      "Чтобы открыть приложение: сначала home, затем swipe 540 2200 540 600 400 (список всех приложений), затем по результату screen найди иконку по имени и сделай tap по её координатам. Значение 540 — центр экрана по ширине; ориентируйся на реальные координаты из screen.",
+      "Пример первого шага:",
+      "```phone",
+      "screen",
+      "```"
+    ].join("\n");
   }
   let room = (p.maxChars || 60000) - sys.length;
   const out = [];
@@ -1152,9 +1165,14 @@ function logAgent(chat) {
 function finish(me) {
   stopThink(me.node);
   if (job === me) job = null;
-  if (state.chats.includes(me.chat)) { save(); logAgent(me.chat); collectArts(me.chat); }
+  let phoneMore = false;
+  if (state.chats.includes(me.chat)) {
+    if (state.settings.agentPhone && !me.stopped) phoneMore = phoneStep(me.chat);
+    save(); logAgent(me.chat); collectArts(me.chat);
+  }
   paintSend(); paintStatus();
   if (state.chatId === me.chat.id) renderChat();
+  if (phoneMore) generate(me.chat);
 }
 function stop() {
   if (!job) return;
@@ -2381,51 +2399,62 @@ if (!state.settings.authorized) showAuth();
 function fixArts(t){const m=t.match(/<svg[^>]*>[\s\S]*?<\/svg>/);if(!m)return t;const d=document.createElement('div');d.className='art-svg';d.innerHTML=m.replace(/class="i"/g,'class="i art-icon"');return d.outerHTML;}
 const s=document.createElement('style');s.textContent='.art-svg{display:flex;align-items:center;gap:10px;margin:10px 0;background:#1f1f1f;padding:12px;border-radius:12px;}.art-icon{width:48px;height:48px;fill:#fff;}';document.head.appendChild(s);
 
-const execPhone = cmd => cmd.trim().split(/\n+/).map(line => {
+const execPhone = cmd => {
   const A = window.AndroidPhone;
   if (!A) return 'мост недоступен';
-  const p = line.trim().split(/\s+/);
+  const p = cmd.trim().split(/\s+/);
   const n = i => Math.round(+p[i] || 0);
   if (p[0] === 'tap') return A.tap(n(1), n(2));
   if (p[0] === 'swipe') return A.swipe(n(1), n(2), n(3), n(4), Math.max(+p[5] || 300, 100));
-  if (p[0] === 'text') return A.text(line.trim().replace(/^\S+\s/, ''));
+  if (p[0] === 'text') return A.text(cmd.trim().replace(/^\S+\s/, ''));
   if (p[0] === 'back') return A.back();
   if (p[0] === 'home') return A.home();
   if (p[0] === 'screen') return A.screen();
-  return 'неизвестная команда: ' + line;
-}).join('\n');
-const recordPhone = (cmd, res) => {
-  const chat = (state.chats || []).find(c => c.id === state.chatId);
-  if (!chat) return;
+  return 'неизвестная команда';
+};
+const PHONE_MAX_STEPS = 6;
+function phoneStep(chat) {
+  const A = window.AndroidPhone;
+  if (!A) return false;
+  const last = [...chat.messages].reverse().find(m => m.role === "assistant");
+  if (!last || last.phoneDone) return false;
+  // чиним апострофы, прилипшие к строке текста
+  let content = last.content.replace(/([^\n`])```(\s*phone)/g, "$1\n```$2");
+  let executed = false;
+  const results = [];
+  content = content.replace(/```([^\n]*)\n([\s\S]*?)```/g, (all, lang, body) => {
+    const isLabeled = /^phone\b/.test(lang.trim());
+    const firstLine = body.split("\n")[0].trim();
+    if (!isLabeled && firstLine !== "phone") return all;
+    executed = true;
+    const cmds = isLabeled ? body : body.split("\n").slice(1).join("\n");
+    const lines = cmds.split("\n").map(s => s.trim()).filter(Boolean);
+    const res = lines.map(l => {
+      try { return l + " → " + execPhone(l); } catch (e) { return l + " → ошибка: " + e; }
+    }).join("\n");
+    results.push(res);
+    return "```phone\nРезультат:\n" + res + "\n```";
+  });
+  if (!executed) return false;
+  last.content = content;
+  last.phoneDone = true;
+  let steps = 0;
   for (let i = chat.messages.length - 1; i >= 0; i--) {
     const m = chat.messages[i];
-    if (m.role !== 'assistant' || typeof m.content !== 'string') continue;
-    const re = /```phone\n([\s\S]*?)```/g;
-    let mm;
-    while ((mm = re.exec(m.content))) {
-      if (mm[1].trim() !== cmd.trim()) continue;
-      m.content = m.content.slice(0, mm.index) + '```phone\n' + cmd + '\n→ ' + res + '\n```' + m.content.slice(mm.index + mm[0].length);
-      if (typeof m.show === 'string') m.show = m.content;
-      return;
-    }
-    return;
+    if (m.role === "user" && m.phoneResult) steps++;
+    else break;
   }
-};
-new MutationObserver(() => {
-  document.querySelectorAll('.bot .md .code').forEach(c => {
-    if (c.dataset.phoneDone) return;
-    const head = c.querySelector('.code-head span');
-    const body = c.querySelector('pre code');
-    if (!head || !body || head.textContent.trim() !== 'phone') return;
-    if (/^\s*→/.test(body.textContent) || /\n→ /.test(body.textContent)) return;
-    c.dataset.phoneDone = '1';
-    const cmd = body.textContent;
-    const res = execPhone(cmd);
-    body.textContent = cmd + '\n→ ' + res;
-    recordPhone(cmd, res);
+  if (steps >= PHONE_MAX_STEPS) { save(); return false; }
+  chat.messages.push({
+    role: "user",
+    show: "(результаты команд телефона)",
+    phoneResult: true,
+    content: "Результаты выполнения команд телефона:\n" + results.join("\n\n") +
+      "\n\nПродолжай: если цель ещё не достигнута — верни следующий блок phone с 1–2 командами. Если достигнута — коротко скажи, что сделано."
   });
-}).observe(document.getElementById('chat'), { childList: true, subtree: true, characterData: true });
-
+  save();
+  return true;
+}
 </script>
 </body>
 </html>
