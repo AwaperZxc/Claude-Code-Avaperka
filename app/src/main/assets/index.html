@@ -599,6 +599,30 @@
   @keyframes footGlow { 0%,100% { filter:drop-shadow(0 0 4px rgba(255,60,160,.4)); } 50% { filter:drop-shadow(0 0 10px rgba(160,60,255,.65)); } }
   @keyframes badgeGlow { 0%,100% { box-shadow:0 0 6px rgba(45,120,255,.5); } 50% { box-shadow:0 0 14px rgba(45,120,255,.95); } }
   body.light #splash { background:#f4f2ec; }
+  /* Avaperka power tools: сохраняют исходную палитру и геометрию приложения */
+  .av-tools{display:flex;gap:7px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
+  .av-tools::-webkit-scrollbar{display:none}
+  .av-tool{white-space:nowrap;display:flex;align-items:center;gap:6px;border:1px solid var(--edge);background:var(--raise);color:var(--muted);border-radius:16px;padding:6px 10px;font-size:11.5px;transition:.18s}
+  .av-tool:active{transform:scale(.97)}
+  .av-tool.on{color:var(--text);border-color:var(--line);background:color-mix(in srgb,var(--line) 17%,var(--raise));}
+  .tool-state{font-size:10px;opacity:.72}
+  .composer-foot{display:flex;justify-content:space-between;padding:1px 7px 0;color:var(--muted);font-size:10px;opacity:.75}
+  .slash-menu{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow:auto;padding:5px;margin:0 0 7px;background:var(--panel);border:1px solid var(--edge);border-radius:13px}
+  .slash-menu button{text-align:left;padding:8px 10px;border-radius:9px;font-size:12px;color:var(--text)}
+  .slash-menu button:active{background:var(--raise)}
+  .feature-intro{color:var(--muted);font-size:12.5px;line-height:1.5}
+  .feature-card{background:var(--bg);border:1px solid var(--edge);border-radius:13px;padding:12px;display:flex;flex-direction:column;gap:7px}
+  .feature-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .feature-row strong{font-size:13px}
+  .feature-meta{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+  .feature-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .feature-actions button,.feature-btn{font-size:12px;padding:7px 10px;border-radius:9px;background:var(--raise);color:var(--text)}
+  .feature-actions .primary,.feature-btn.primary{background:var(--line);color:var(--ink);font-weight:600}
+  .feature-input{width:100%;background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:10px;color:var(--text);font:inherit;font-size:14px;outline:none}
+  .feature-input:focus{border-color:var(--line)}
+  .feature-label{font-size:11px;color:var(--muted);margin:3px 0 -4px}
+  .feature-warning{font-size:11px;color:var(--muted);padding:9px 10px;border-radius:10px;background:var(--raise);line-height:1.5}
+  .feature-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -670,7 +694,14 @@
 
 <div id="composer">
   <div id="fileChip" hidden><img class="pthumb" id="chipThumb" hidden alt=""><span></span><button aria-label="Убрать файл">×</button></div>
-  <textarea id="input" rows="1" placeholder="Спросить..." enterkeyhint="send"></textarea>
+  <div class="av-tools" aria-label="Режимы и инструменты">
+    <button type="button" class="av-tool" id="codeModeBtn" aria-pressed="false" title="Добавить контекст режима разработки">⌘ Code Mode <span class="tool-state">Выкл.</span></button>
+    <button type="button" class="av-tool" id="skillsBtn" title="Выбрать навык">✦ Skills</button>
+    <button type="button" class="av-tool" id="connectorsBtn" title="Управление подключениями">↗ Connectors</button>
+  </div>
+  <div id="slashMenu" class="slash-menu" hidden></div>
+  <textarea id="input" rows="1" placeholder="Спросить Cloude Code - Avaperka" enterkeyhint="send"></textarea>
+  <div class="composer-foot"><span id="composerHint"></span><span id="charCount">0</span></div>
   <div class="tools">
     <button class="iconbtn" id="addBtn" aria-label="Прикрепить текстовый файл"><svg class="i" viewBox="0 0 24 24"><path d="M20 11.500 12.500 19a5 5 0 0 1-7-7l8-8a3.300 3.300 0 0 1 4.700 4.700l-8 8a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button>
     <button class="iconbtn" id="photoBtn" aria-label="Прикрепить фото"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M9 6l1.5-2h3L15 6"/></svg></button>
@@ -679,7 +710,7 @@
     <button id="autoBtn" aria-label="АВТО-режим" aria-pressed="false">АВТО</button>
     <button id="send" aria-label="Отправить"></button>
   </div>
-  <input type="file" id="file" hidden accept="text/*,.md,.json,.js,.ts,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.csv,.log,.xml,.yml,.yaml">
+  <input type="file" id="file" hidden accept="text/*,.md,.json,.js,.jsx,.ts,.tsx,.py,.java,.kt,.c,.cpp,.cs,.go,.rs,.php,.html,.css,.scss,.sql,.sh,.yaml,.yml,.toml,.xml,.csv,.log,.env,.gradle,.ipynb,.vue,.svelte">
   <input type="file" id="photo" hidden accept="image/*">
 </div>
 
@@ -725,32 +756,11 @@
 
 /* ========== Бесплатные линии (ключ не нужен) ========== */
 const BUILTIN = [
-  { id:"pollinations", name:"Pollinations", color:"#f4c55a", maxChars:14000,
-    desc:"Открытый шлюз без регистрации. Запрос до 16 000 символов.",
-    url:"https://text.pollinations.ai/openai", modelsUrl:"https://text.pollinations.ai/models",
-    models:["openai-fast","z-ai/glm-5.3-flash","moonshotai/kimi-k2.6","deepseek-v4-flash"],
-    keep:m => !m.tier || m.tier === "anonymous" },
-  { id:"kilo", name:"Kilo", color:"#c2a8ff", maxChars:120000,
-    desc:"Подборка бесплатных моделей, около 200 запросов в час.",
-    url:"https://api.kilo.ai/api/gateway",
-    models:["recursive/flint-v1.1:free","google/gemma-4:free","kilo-auto/free","openrouter/free","nvidia/nemotron-3.5-lightning:free","nvidia/nemotron-3-ultra-550b-a55b:free"],
-    keep:m => /(:free|\/free)$/.test(m.id) },
-  { id:"ovh", name:"OVHcloud", color:"#6cc4ff", maxChars:120000,
-    desc:"Открытые модели на серверах в Европе. Лимит: 2 запроса в минуту на модель.",
-    url:"https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-    models:["DeepSeek-V4.1-Flash-1017","gpt-oss-120b","gpt-oss-20b","Meta-Llama-3_3-70B-Instruct","Qwen3.8-27B","Qwen3.5-397B-A17B"],
-    keep:m => !/embed|whisper|bge|diffusion|tts|guard|asr|rerank|nvr-/i.test(m.id) },
-  { id:"llm7", name:"LLM7", color:"#6fe3a5", maxChars:120000,
-    desc:"Небольшие быстрые модели, доступ без токена.",
-    url:"https://api.llm7.io/v1",
-    models:["gemma4:31b","gpt-oss:20b","mistral-Nemo-Instruct-2407","codestral-latest"],
-    keep:m => m.tier !== "pro" },
-  { id:"openai", name:"OpenAI", color:"#6fe3a5", maxChars:200000, paid:true, responses:true,
-    key:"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",
-    desc:"Свой ключ, платно: модели GPT. Оплата по токенам.",
-    url:"https://api.openai.com/v1",
-    models:["gpt-6.3-astra","gpt-6-luna"],
-    keep:m => /^(gpt-|o\d|chatgpt)/i.test(m.id) }
+  { id:"kilo", name:"Kilo Free", color:"#c2a8ff", maxChars:120000,
+    desc:"Бесплатные модели без API-ключа: GLM, MiniMax и NVIDIA Nemotron для кода и больших контекстов. Каталог обновляется автоматически; лимиты зависят от IP и доступности.",
+    url:"https://ai-gateway.kilo.ai/api/v1", modelsUrl:"https://ai-gateway.kilo.ai/api/v1/models",
+    models:["kilo-auto/free","z-ai/glm-5:free","minimax/minimax-m2.1:free","nvidia/nemotron-3.5-lightning:free","nvidia/nemotron-3-ultra-550b-a55b:free"],
+    keep:m => /(:free|\/free)$/.test(m.id || "") }
 ];
 const OWN_COLOR = "#ff9ab8";
 
@@ -758,10 +768,11 @@ const OWN_COLOR = "#ff9ab8";
 const KEY = "avaperka.v2";
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function loadState() {
-  const base = { own:[], active:"pollinations", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
-                 settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true, agentPhone:false } };
+  const base = { own:[], active:"kilo", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
+                 settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true, agentPhone:false, codeMode:false, activeSkill:"" },
+                 connectors:[], skills:[] };
   const saved = readJSON(KEY);
-  if (saved) return Object.assign(base, saved, { settings:Object.assign(base.settings, saved.settings) });
+  if (saved) return Object.assign(base, saved, { settings:Object.assign(base.settings, saved.settings), connectors:Array.isArray(saved.connectors)?saved.connectors:[], skills:Array.isArray(saved.skills)?saved.skills:[] });
   // перенос своих серверов из прошлой версии
   const old = readJSON("profiles");
   if (Array.isArray(old)) old.filter(p => !p.built_in).forEach(p => {
@@ -805,7 +816,16 @@ let tab = "chat";
 const allLines = () => BUILTIN.concat(state.own.map(p => Object.assign({ color:OWN_COLOR, own:true }, p)));
 const lineById = id => allLines().find(p => p.id === id);
 const activeLine = () => lineById(state.active) || BUILTIN[0];
-const modelOf = p => state.model[p.id] || (p.models && p.models[0]) || "";
+// Старые выбранные линии, требовавшие личный ключ, больше не доступны.
+if (!lineById(state.active)) { state.active = "kilo"; save(); }
+const modelOf = p => {
+  const available = fetched[p.id] && fetched[p.id].length ? fetched[p.id] : (p.models || []);
+  const saved = state.model[p.id];
+  // Не отправляем устаревший ID модели другому провайдеру: это частая причина 404.
+  if (saved && available.includes(saved)) return saved;
+  if (saved && !available.includes(saved)) { delete state.model[p.id]; save(); }
+  return available[0] || "";
+};
 
 /* ========== Мелочи ========== */
 const $ = s => document.querySelector(s);
@@ -985,7 +1005,7 @@ async function getModels(p) {
 async function ask(p, model, messages, ctrl, onText) {
   let timer, timedOut = false, firstByte = false, fallbackDone = false;
   ask.usage = null;
-  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, firstByte ? 45000 : 13000); };
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, firstByte ? 90000 : 45000); };
   arm();
   // запасной путь: /responses (как в curl пользователя), если модель не найдена через chat/completions
   const tryResponses = async () => {
@@ -1022,28 +1042,41 @@ async function ask(p, model, messages, ctrl, onText) {
     } else {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
-      let buf = "";
-      const eat = line => {
-        if (!line.startsWith("data:")) return;
-        const d = line.slice(5).trim();
+      let buf = "", dataLines = [];
+      const dispatch = () => {
+        if (!dataLines.length) return;
+        const d = dataLines.join("\\n").trim();
+        dataLines = [];
         if (!d || d === "[DONE]") return;
         let j;
         try { j = JSON.parse(d); } catch (e) { return; }
         if (j.error) throw new Error(j.error.message || "ошибка сервера");
         if (j.usage) usage = j.usage;
-        const piece = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
-        if (piece) { firstByte = true; full += piece; onText(full); }
+        const delta = j.choices && j.choices[0] && j.choices[0].delta;
+        const piece = delta && delta.content;
+        if (typeof piece === "string" && piece) {
+          firstByte = true; full += piece; onText(full);
+        } else if (Array.isArray(piece)) {
+          const textPiece = piece.map(x => x && (x.text || (x.type === "text" && x.content)) || "").join("");
+          if (textPiece) { firstByte = true; full += textPiece; onText(full); }
+        }
+      };
+      const eatLine = line => {
+        if (line === "") { dispatch(); return; }
+        if (line.startsWith("data:")) dataLines.push(line.slice(5).replace(/^ /, ""));
       };
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         arm();
         buf += dec.decode(value, { stream:true });
-        const parts = buf.split("\n");
+        const parts = buf.split(/\\r?\\n/);
         buf = parts.pop();
-        parts.forEach(eat);
+        parts.forEach(eatLine);
       }
-      eat(buf);
+      buf += dec.decode();
+      if (buf) eatLine(buf);
+      dispatch();
     }
     if (!visible(full)) throw new Error("пустой ответ");
     ask.usage = usage;
@@ -1072,14 +1105,18 @@ function history(chat, p) {
     if (m.role === "user" && msgs.length && msgs[msgs.length - 1].role === "user") msgs.pop();
     msgs.push({ role:m.role, content:m.content });
   });
-  const modes = { fast:"Отвечай максимально коротко и по существу, без рассуждений и вступлений.",
-                  balanced:"Отвечай по делу, умеренно подробно.",
-                  think:"Перед ответом обдумай задачу шаг за шагом. Разложи решение на этапы и отвечай подробно и тщательно." };
+  const modes = {
+    fast:"Отвечай кратко, прямо и без лишних вступлений.",
+    balanced:"Отвечай естественно, ясно и достаточно подробно.",
+    think:"Тщательно анализируй задачу перед ответом. Показывай выводы и ключевые шаги, но не раскрывай внутренние скрытые рассуждения."
+  };
   const base = state.settings.system.trim();
-  let sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
-  sys += "\n\nКогда создаёшь игру, сайт, страницу, визуализацию или любой файл — выдавай полный готовый код одним блоком кода и подписывай имя файла (например: index.html). Не разбивай файл на части и не сокращай код: пользователь сохранит его как готовый файл.";
-  sys += "\n\nЕсли ответ — большой структурированный текст (практическая работа, сочинение, конспект, доклад, отчёт, статья): оформи весь документ как markdown внутри одного блока кода с меткой md и именем файла в первой строке, например: ```md Практическая работа.md. Весь текст документа должен быть внутри этого блока; вне блока — только одна короткая фраза-вступление. Для школьных работ (практическая, сочинение, доклад, конспект, реферат) пиши только авторский текст — без кода на Python или любом другом языке, если код не запрошен прямо. Ровно один блок с текстом на весь ответ: не выдавай несколько блоков кода, не дублируй текст «фрагментами».";
-  sys += "\n\nРаботай над любым кодом и проектами как опытный, внимательный разработчик:\n— Прежде чем писать код, продумай структуру и логику до конца.\n— Перед выдачей результата мысленно проверь код целиком: синтаксис, закрытые теги и скобки, объявлены ли все переменные и функции, существуют ли элементы и ID, к которым обращается код, нет ли логических ошибок и конфликтов имён. Все найденные ошибки исправь сам, до того как показать результат.\n— Пользователь должен получить только готовый рабочий код: без заглушек, TODO, «примерно так» и оборванных функций. Все кнопки, экраны и функции должны реально работать.\n— Оформление доводи до продуманного продукта: аккуратные отступы, согласованные цвета и шрифты, плавные анимации, аккуратная адаптация под экран телефона.\n— Если какое-то место в коде сомнительно — перепроверь и перепиши его ещё раз до отправки, а не надейся, что «сойдёт».";
+  let sys = (base ? base + "\\n\\n" : "") + (modes[state.settings.mode] || modes.balanced);
+  if (state.settings.auto) {
+    sys += "\\n\\nРЕЖИМ АВТО — ДОВЕДЕНИЕ ЗАДАЧ ДО РЕЗУЛЬТАТА: работай как исполнитель, а не как консультант, который только предлагает план. Если задача состоит из нескольких этапов, последовательно выполни все этапы в рамках доступных возможностей, не останавливайся после плана или первого шага. Перед финальным ответом проверь, что каждый пункт запроса обработан, код, расчёты и структура согласованы, а результат действительно представлен. Не объявляй задачу выполненной, если остались незавершённые пункты. Если для продолжения нужны данные или действие пользователя, чётко укажи конкретную блокирующую причину. Если упираешься в лимит длины ответа, закончи на безопасной границе и обозначь точное место продолжения.";
+  }
+  sys += "\\n\\nСтиль ответа: веди себя как сильный универсальный помощник в духе Claude. Сначала пойми реальную цель пользователя и отвечай именно на неё. Пиши на языке пользователя. Начинай с полезного ответа, а не с длинного вступления. Используй заголовки и списки только когда они помогают. Не повторяй вопрос. Если данных достаточно — действуй без лишних уточнений; если критически не хватает одного факта — задай один конкретный вопрос. Разделяй подтверждённые факты, предположения и ограничения. Не выдумывай результаты, источники, действия, доступ к файлам или успешное выполнение операций. Если не можешь выполнить часть задачи, честно скажи что именно мешает и предложи ближайший рабочий вариант. Не показывай скрытые внутренние рассуждения; дай краткое объяснение решения и проверяемые выводы.";
+  sys += "\\n\\nПравила работы с кодом: действуй как опытный разработчик. Сначала изучи предоставленный код и запрос. Сохраняй существующую архитектуру, стиль, названия и работающие функции; меняй только то, что попросили. Не переписывай приложение с нуля без прямой просьбы. Если пользователь просит изменить файл, верни полный файл целиком, если размер позволяет; иначе чётко укажи точные изменения и не притворяйся, что создал файл. Проверяй синтаксис, зависимости, обработку ошибок, безопасность и мобильную адаптацию. Не добавляй фиктивные кнопки, заглушки и TODO. Не утверждай, что код запускался или проверялся в браузере, если реально этого не было. Форматируй код в обычные блоки кода с подходящим языком; не заключай обычные документы в блоки кода.";
   if (state.settings.agentPhone) {
     sys += "\n\n" + [
       "У тебя есть доступ к управлению телефоном пользователя.",
@@ -1123,11 +1160,18 @@ function history(chat, p) {
   let room = (p.maxChars || 120000) - sys.length;
   for (let i = msgs.length - 1; i >= 0; i--) {
     let c = msgs[i].content;
-    // последнее сообщение влезает всегда: если не помещается целиком — обрезаем посередине
-    if (i === msgs.length - 1 && c.length > room) c = cropMid(c, Math.max(8000, room));
-    if (c.length > room && out.length) break;
+    const sizeOf = value => typeof value === "string" ? value.length : Array.isArray(value)
+      ? value.reduce((n, part) => n + (part && typeof part.text === "string" ? part.text.length : 1200), 0)
+      : 1200;
+    let size = sizeOf(c);
+    // Последнее сообщение не теряем; мультимодальный контент сохраняем целиком.
+    if (i === msgs.length - 1 && typeof c === "string" && size > room) {
+      c = cropMid(c, Math.max(4000, room));
+      size = sizeOf(c);
+    }
+    if (size > room && out.length) break;
     out.unshift({ role:msgs[i].role, content:c });
-    room -= c.length;
+    room -= size;
   }
   while (out.length && out[0].role !== "user") out.shift();
   if (sys) out.unshift({ role:"system", content:sys });
@@ -1150,16 +1194,21 @@ function send() {
   const text = $("#input").value.trim();
   if (job || (!text && !attached && !photo)) return;
   const chat = ensureChat();
-  const msg = { role:"user", content:text, show:text, t:Date.now() };
+  const chosenSkill = (state.skills || []).find(x => x.id === state.settings.activeSkill);
+  const contextParts = [];
+  if (state.settings.codeMode) contextParts.push("[РЕЖИМ CODE: действуй как опытный разработчик. Сначала изучи требования и контекст, предлагай точные изменения, сохраняй существующую архитектуру, проверяй крайние случаи и объясняй, какие файлы/команды затронуты. Не утверждай, что запускал код или изменил файлы, если этого не было.] ");
+  if (chosenSkill) contextParts.push("[АКТИВНЫЙ SKILL — " + chosenSkill.name + "]: " + chosenSkill.prompt);
+  const enrichedText = contextParts.length ? contextParts.join("\n\n") + (text ? "\n\nЗАПРОС ПОЛЬЗОВАТЕЛЯ:\n" + text : "") : text;
+  const msg = { role:"user", content:enrichedText, show:text, t:Date.now() };
   if (photo) {
-    msg.content = [{ type:"text", text:text || "Посмотри на фото и помоги разобраться: что здесь происходит и как исправить." },
+    msg.content = [{ type:"text", text:enrichedText || "Посмотри на фото и помоги разобраться: что здесь происходит и как исправить." },
                    { type:"image_url", image_url:{ url:photo.dataUrl } }];
     msg.file = "📷 " + photo.name;
     msg.thumb = photo.thumb;
     setPhoto(null);
   }
   if (attached) {
-    msg.content = (text || "Посмотри файл.") + "\n\nФайл «" + attached.name + "»:\n```\n" + attached.text + "\n```";
+    msg.content = (enrichedText || "Посмотри файл.") + "\n\nФайл «" + attached.name + "»:\n```\n" + attached.text + "\n```";
     msg.file = attached.name;
     setFile(null);
   }
@@ -1173,7 +1222,7 @@ function send() {
 }
 
 /* АВТО-дожим: если линии молчат или ответ оборвался — обходим их по кругу */
-const AUTO_ROUNDS = 4;
+const AUTO_ROUNDS = 1; // один последовательный проход по резервным линиям
 const AUTO_PAUSE = 300;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function usageOf(usage, histChars, text) {
@@ -1236,6 +1285,7 @@ function raceAll(chat, list, reply, me, paintText, errors) {
         if (settled) return;
         if (me.stopped) { done1(); return; }
         c.err = explain(e);
+        if (e.status === 404 && state.model[c.p.id]) { delete state.model[c.p.id]; save(); }
         status[c.p.id] = "bad"; paintStatus();
         if (e.status === 429) coolUntil[c.p.id] = Date.now() + 60000;
         errors.push(c.p.name + ": " + c.err);
@@ -1269,8 +1319,12 @@ async function generate(chat) {
   let reqs = 0, done = false;
   paintSend(); renderChat();
 
-  // свои серверы не подменяем чужими: переписка не должна уйти на сторону
-  let pool = own || !state.settings.failover ? [first] : [first, ...BUILTIN.filter(p => p.id !== first.id && !p.paid)];
+  // Свой сервер не подменяем чужими: приватная переписка остаётся на нём.
+  // В АВТО резервные линии вызываются строго по очереди, только после ошибки/обрыва.
+  let pool = own || (!auto && !state.settings.failover)
+    ? [first]
+    : [first, ...BUILTIN.filter(p => p.id !== first.id && !p.paid)];
+  pool = pool.filter(p => !p.paid || p.id === first.id);
   const MAX = auto ? AUTO_ROUNDS : 1;
 
   // общая лента шагов на весь запрос: переживает смену линий и гонку
@@ -1293,8 +1347,9 @@ async function generate(chat) {
     }, 90);
   };
 
-  /* --- АВТО: все линии отвечают одновременно, показываем первый готовый ответ --- */
-  const race = auto && !own && pool.length > 1;
+  /* --- АВТО: строго последовательный failover. Следующая линия запускается
+     только если предыдущая завершилась ошибкой, тайм-аутом или обрывом. --- */
+  const race = false;
   if (race) {
     const live = pool.filter(p => !cooling(p));
     if (live.length) pool = live; // лимитные линии пропускаем, вернутся через минуту
@@ -1335,10 +1390,20 @@ async function generate(chat) {
   // обычный порядок: линия за линией (свой сервер, АВТО выключен или линия одна)
   if (!race) for (let round = 0; round < MAX && !done && !me.stopped; round++) {
     const off = round % pool.length;
-    const queue = pool.slice(off).concat(pool.slice(0, off));
-    for (const p of queue) {
+    const lineQueue = pool.slice(off).concat(pool.slice(0, off));
+    // Внутри каждой линии пробуем выбранную модель первой, затем остальные
+    // доступные модели этой же линии — строго по одной, без параллельных запросов.
+    const queue = lineQueue.flatMap(p => {
+      const available = [...new Set([...(fetched[p.id] || []), ...(state.extra[p.id] || []), ...(p.models || [])])];
+      const selected = modelOf(p);
+      const ordered = [selected, ...available.filter(id => id && id !== selected)].filter(Boolean);
+      return ordered.map(model => ({ p, model }));
+    });
+    for (const attempt of queue) {
       if (me.stopped) break;
-      const model = modelOf(p);
+      const p = attempt.p;
+      const model = attempt.model;
+      if (auto && cooling(p)) continue;
       const reply = { role:"assistant", content:"", via:p.name + (model ? " · " + model : ""), color:p.color, t0:Date.now(), steps:reply0.steps };
       if (reqs > 0) reply.via += " · АВТО";
       me.ctrl = new AbortController();
@@ -1373,9 +1438,12 @@ async function generate(chat) {
         reply.round = round + 1;
         stepAdd(reply, "ok", "Ответ получен", reply.content.length + " симв. за " + reply.dur + " с");
         chat.messages.push(reply);
+        if (model && state.model[p.id] !== model) { state.model[p.id] = model; save(); paintStatus(); }
         if (p.id !== first.id && !me.stopped) {
           setActive(p.id);
           toast(first.name + " молчит, переключил на " + p.name + (reqs > 1 ? " (АВТО)" : ""));
+        } else if (model !== modelOf(first)) {
+          toast("АВТО: переключил модель на " + model);
         }
         done = true;
         break;
@@ -1406,7 +1474,9 @@ async function generate(chat) {
           break;
         }
         status[p.id] = "bad";
-        errors.push(p.name + ": " + explain(e));
+        if (e.status === 404 && state.model[p.id] === model) { delete state.model[p.id]; save(); }
+        if (e.status === 429) coolUntil[p.id] = Date.now() + 60000;
+        errors.push(p.name + " / " + model + ": " + explain(e));
       }
     }
     if (done || me.stopped) break;
@@ -1430,7 +1500,7 @@ async function generate(chat) {
       const why = errors.map(e => "• " + e).join("\n");
       chat.messages.push(lite
         ? { role:"lite", content:lite + "\n\n" + why, steps:reply0.steps }
-        : { role:"error", content:(navigator.onLine === false ? "Нет интернета.\n" : (race ? "АВТО: линии не ответили.\n" : (auto ? "АВТО перепробовал все линии " + MAX + " круга — ответа нет.\n" : "Ответ не получен.\n"))) + why, steps:reply0.steps });
+        : { role:"error", content:(navigator.onLine === false ? "Нет интернета.\n" : (race ? "Не удалось получить ответ от доступных линий.\n" : (auto ? "Не удалось получить ответ после нескольких попыток.\n" : "Ответ не получен.\n"))) + why, steps:reply0.steps });
     }
   }
   finish(me);
@@ -1500,14 +1570,14 @@ function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 function botNode(m, typing) {
   const n = el("div", "msg " + (m.role === "error" ? "fail" : "bot"));
   if (m.color) n.style.setProperty("--c", m.color);
-  if (m.role !== "error") n.appendChild(el("span", "via", m.role === "lite" ? "Офлайн-подсказка" : m.via));
+  // Provider and AUTO routing labels are intentionally not displayed in chat bubbles.
   if (m.role === "error") n.appendChild(el("div", null, m.content));
   else {
     const body = el("div", "md");
     body.innerHTML = typing ? "" : chatBody(m.content);
     if (typing) body.appendChild(thinkNode());
     n.appendChild(body);
-    if (typing) n.appendChild(stepsPanel(m, false));
+    // Progress diagnostics are kept internally, but not shown in the conversation UI.
   }
   return n;
 }
@@ -1615,7 +1685,7 @@ function renderChat() {
       return;
     }
     const n = botNode(m);
-    if (m.steps && m.steps.length) n.appendChild(stepsPanel(m, true));
+    // Hide internal AUTO/failover diagnostics from the visible chat transcript.
     if (m.role === "assistant") msgArts(m).forEach(blk => n.appendChild(inlineArtCard(blk)));
     const acts = el("div", "acts");
     if (m.role === "assistant") acts.appendChild(btn(null, "Копировать", () => copy(m.content)));
@@ -1624,7 +1694,7 @@ function renderChat() {
       const parts = [m.dur + " с", m.cps + " симв./с"];
       if (m.tokens) parts.push((m.tokensExact ? "" : "~") + fmtNum(m.tokens) + " токенов");
       if (m.reqs > 1) parts.push(fmtNum(m.reqs) + " запр.");
-      if (m.round > 1) parts.push("АВТО · круг " + m.round);
+
       if (m.t) parts.push(fmtTime(m.t));
       n.appendChild(el("span", "stamp", parts.join(" · ")));
     } else if (m.t) n.appendChild(el("span", "stamp", fmtTime(m.t)));
@@ -1698,20 +1768,16 @@ function renderLines(results) {
       twoTap(del, "Точно удалить?", () => {
         state.own = state.own.filter(x => x.id !== p.id);
         delete state.model[p.id]; delete state.extra[p.id];
-        setActive(state.active === p.id ? "pollinations" : state.active);
+        setActive(state.active === p.id ? "kilo" : state.active);
       });
       row.appendChild(del);
     }
     c.append(top, el("p", null, p.own ? p.url : p.desc), res, row);
     return c;
   };
-  box.appendChild(el("h2", null, "Бесплатные"));
+  box.appendChild(el("h2", null, "Без API-ключа"));
   BUILTIN.filter(p => !p.paid).forEach(p => box.appendChild(card(p)));
   box.appendChild(el("p", "note", "Это чужие открытые серверы: лимиты и модели меняются, а запросы там могут сохранять. Не отправляй пароли и личные данные."));
-  if (BUILTIN.some(p => p.paid)) {
-    box.appendChild(el("h2", null, "С ключом"));
-    BUILTIN.filter(p => p.paid).forEach(p => box.appendChild(card(p)));
-  }
   box.appendChild(el("h2", null, "Свои"));
   allLines().filter(p => p.own).forEach(p => box.appendChild(card(p)));
   box.appendChild(btn("btn main wide", "Добавить свой сервер", () => openForm()));
@@ -1978,7 +2044,7 @@ function openSettings() {
     location.reload();
   });
   const wipeNote = el("p", "note", "Полный сброс стирает чаты, артефакты, свои серверы и настройки на этом телефоне. Линии бесплатных шлюзов вернутся по умолчанию.");
-  page.append(head, acc, gbtn, agentHint, ph, mh, modeRow, inst, mkSwitch("Резервные линии", "Если бесплатная линия молчит, спросить другую", "failover"), mkSwitch("АВТО", "Все линии работают одновременно — показывается первый готовый ответ", "auto"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
+  page.append(head, acc, gbtn, agentHint, ph, mh, modeRow, inst, mkSwitch("Резервные линии", "Если линия не отвечает, последовательно попробовать другую", "failover"), mkSwitch("АВТО", "Одна модель за раз: переключение при ошибке и доведение многоэтапных задач до результата", "auto"), mkSwitch("Офлайн-подсказки", "Помогать по приложению без связи", "lite"), g2, chatsWipe, artsWipe, fullWipe, wipeNote);
 }
 
 function openPhoneControl() {
@@ -2646,7 +2712,8 @@ function renderArts() {
   head.appendChild(el("h2", null, state.arts.length ? "Артефакты · " + state.arts.length : "Артефакты"));
   head.appendChild(btn("btn", "+ Новый", () => {
     const a = { id:uid(), title:"Новый артефакт.html", lang:"html",
-                code:'<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<style>\nbody{font-family:sans-serif;padding:24px;background:#f4f2ec;}\n</style>\n</head>\n<body>\n<h1>Привет!</h1>\n<p>Отредактируй меня: кнопка «Код» в просмотрщике.</p>\n</body>\n</html>', t:Date.now() };
+                code:`<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<style>\nbody{font-family:sans-serif;padding:24px;background:#f4f2ec;}\n
+</style>\n</head>\n<body>\n<h1>Привет!</h1>\n<p>Отредактируй меня: кнопка «Код» в просмотрщике.</p>\n</body>\n</html>`, t:Date.now() };
     state.arts.unshift(a); save(); renderArts(); openArt(a.id, true);
   }));
   box.appendChild(head);
@@ -2857,6 +2924,47 @@ function paintHello() {
     }
   }, 650);
 })();
+/* ========== Умное поле, Code Mode, Connectors и Skills ========== */
+function paintPowerTools(){
+  const on=!!state.settings.codeMode, b=$("#codeModeBtn");
+  b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+  b.querySelector(".tool-state").textContent=on?"Вкл.":"Выкл.";
+  const skill=(state.skills||[]).find(x=>x.id===state.settings.activeSkill);
+  $("#skillsBtn").textContent=skill?"✦ "+skill.name:"✦ Skills";
+  $("#charCount").textContent=String($("#input").value.length);
+}
+function openFeature(title, intro){
+  const box=$("#dialogBox"); box.replaceChildren();
+  const head=el("div","box-head"); const h=el("h3","",title); const close=btn("iconbtn","×",closeAll); head.append(h,close); box.append(head);
+  if(intro){const p=el("p","feature-intro",intro);box.append(p);} return box;
+}
+function featureField(box,label,placeholder,value,type){
+  box.append(el("label","feature-label",label));const i=el(type==="textarea"?"textarea":"input","feature-input");i.placeholder=placeholder||"";i.value=value||"";if(type==="textarea")i.rows=4;box.append(i);return i;
+}
+function openSkills(){
+  const box=openFeature("Skills","Навыки — это сохранённые инструкции. Выбранный навык автоматически добавляется к следующему запросу.");
+  const list=el("div","");
+  const defaults=[{id:"skill-review",name:"Code Review",prompt:"Проведи тщательное ревью: найди ошибки, уязвимости, проблемы производительности и поддержки. Сначала перечисли критичные замечания, затем предложи исправления."},{id:"skill-debug",name:"Debug Assistant",prompt:"Помоги диагностировать проблему: сформулируй вероятные причины, предложи проверяемые шаги, минимальное исправление и способ убедиться, что проблема решена."},{id:"skill-architect",name:"Архитектор",prompt:"Думай как software architect: оцени архитектуру, границы модулей, масштабируемость, безопасность и сопровождаемость. Предлагай простые решения без ненужной сложности."},{id:"skill-writer",name:"Технический автор",prompt:"Пиши ясную техническую документацию на русском языке: структура, краткие шаги, примеры и предупреждения там, где они нужны."}];
+  const all=defaults.concat(state.skills||[]);
+  all.forEach(sk=>{const card=el("div","feature-card");const row=el("div","feature-row");row.append(el("strong","",sk.name),el("span","feature-meta",state.settings.activeSkill===sk.id?"Активен":""));card.append(row,el("div","feature-meta",sk.prompt));const acts=el("div","feature-actions");acts.append(btn("primary",state.settings.activeSkill===sk.id?"Снять":"Использовать",()=>{state.settings.activeSkill=state.settings.activeSkill===sk.id?"":sk.id;save();closeAll();paintPowerTools();toast(state.settings.activeSkill?"Навык применится к следующему запросу":"Навык отключён");}));if(!String(sk.id).startsWith("skill-"))acts.append(btn("","Удалить",()=>{state.skills=state.skills.filter(x=>x.id!==sk.id);if(state.settings.activeSkill===sk.id)state.settings.activeSkill="";save();openSkills();paintPowerTools();}));card.append(acts);list.append(card);});
+  box.append(list);
+  const name=featureField(box,"Название нового навыка","Например, QA-инженер");const prompt=featureField(box,"Инструкция навыка","Опиши, как ассистент должен работать", "","textarea");
+  box.append(btn("btn main wide","Сохранить навык",()=>{if(!name.value.trim()||!prompt.value.trim())return toast("Заполни название и инструкцию");state.skills.push({id:uid(),name:name.value.trim(),prompt:prompt.value.trim()});save();openSkills();paintPowerTools();toast("Навык сохранён");}));
+  $("#dialog").hidden=false;
+}
+function openConnectors(){
+  const box=openFeature("Connectors","Сохраняй адреса внешних сервисов и MCP-серверов. Это локальный каталог конфигураций: для реального вызова инструментов нужен совместимый серверный шлюз или поддержка MCP в приложении.");
+  const list=el("div","");
+  (state.connectors||[]).forEach(c=>{const card=el("div","feature-card");const row=el("div","feature-row");row.append(el("strong","",c.name),el("span","feature-meta",c.kind||"API / MCP"));card.append(row,el("div","feature-meta",c.url));const acts=el("div","feature-actions");acts.append(btn("","Копировать адрес",()=>copy(c.url)));if(c.url)acts.append(btn("","Открыть",()=>window.open(c.url,"_blank","noopener")));acts.append(btn("","Удалить",()=>{state.connectors=state.connectors.filter(x=>x.id!==c.id);save();openConnectors();}));card.append(acts);list.append(card);});
+  if(!(state.connectors||[]).length)list.append(el("div","feature-empty","Пока нет подключений. Добавь свой API или MCP endpoint ниже."));box.append(list);
+  const name=featureField(box,"Название","Например, GitHub MCP");const url=featureField(box,"Endpoint URL","https://example.com/mcp");const kind=featureField(box,"Тип подключения","MCP, REST API или другое","MCP");
+  box.append(el("div","feature-warning","Совет по безопасности: не вставляй секретные токены в общий HTML-файл. Ключи следует хранить на сервере или в защищённом хранилище, а запросы проксировать через backend."));
+  box.append(btn("btn main wide","Сохранить подключение",()=>{if(!name.value.trim()||!/^https?:\/\//i.test(url.value.trim()))return toast("Укажи название и корректный URL http(s)");state.connectors.push({id:uid(),name:name.value.trim(),url:url.value.trim(),kind:kind.value.trim()||"MCP"});save();openConnectors();toast("Подключение сохранено локально");}));
+  $("#dialog").hidden=false;
+}
+const SLASH_COMMANDS=[{cmd:"/code",desc:"Включить Code Mode",run:()=>{state.settings.codeMode=true;save();paintPowerTools();}},{cmd:"/skills",desc:"Выбрать навык",run:()=>openSkills()},{cmd:"/connectors",desc:"Открыть Connectors",run:()=>openConnectors()},{cmd:"/clear",desc:"Очистить поле ввода",run:()=>{$("#input").value="";grow();paintPowerTools();}}];
+function showSlashMenu(){const val=$("#input").value;const menu=$("#slashMenu");if(!val.startsWith("/")){menu.hidden=true;return;}const q=val.toLowerCase();const found=SLASH_COMMANDS.filter(x=>x.cmd.startsWith(q));menu.replaceChildren();found.forEach(x=>menu.append(btn("",x.cmd+" — "+x.desc,()=>{menu.hidden=true;$("#input").value="";x.run();grow();})));menu.hidden=!found.length;}
+
 const IDEAS = [
   ["Объясни просто", "Объясни простыми словами: "],
   ["Напиши код", "Напиши код, который "],
@@ -2870,9 +2978,12 @@ IDEAS.forEach(([label, start]) => $("#ideas").appendChild(btn(null, label, () =>
 $("#autoBtn").addEventListener("click", () => {
   state.settings.auto = !state.settings.auto;
   save(); paintAuto();
-  toast(state.settings.auto ? "АВТО включён: все линии отвечают одновременно" : "АВТО выключен");
+  toast(state.settings.auto ? "АВТО включён: модели работают по очереди" : "АВТО выключен");
 });
-$("#input").addEventListener("input", grow);
+$("#input").addEventListener("input", () => { grow(); paintPowerTools(); showSlashMenu(); });
+$("#codeModeBtn").addEventListener("click",()=>{state.settings.codeMode=!state.settings.codeMode;save();paintPowerTools();toast(state.settings.codeMode?"Code Mode включён для следующих запросов":"Code Mode выключен");});
+$("#skillsBtn").addEventListener("click",openSkills);
+$("#connectorsBtn").addEventListener("click",openConnectors);
 $("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $("#send").addEventListener("click", () => { job ? stop() : send(); });
 $("#status").addEventListener("click", async () => {
@@ -2963,6 +3074,7 @@ paintAuto();
 paintSend();
 paintTheme();
 paintStatus();
+paintPowerTools();
 renderJacks();
 renderChat();
 if (!state.settings.authorized) showAuth();
