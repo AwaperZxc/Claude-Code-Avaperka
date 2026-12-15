@@ -12,16 +12,16 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: '8.7'
       - name: Показать SHA-256
-        run: keytool -list -v -keystore avaperka.keystore -storepass avaperka123 | grep SHA256
+        run: keytool -list -v -keystore avaperka.keystore -storepass avaperka2026 | grep -E "SHA1|SHA256"
       - name: Build
         run: gradle assembleDebug
       - name: Показать собранные APK
-        run: find app/build/outputs -name "*.apk" -o -name "*.aab" || true
+        run: find app/build/outputs/apk -name "*.apk" -o -name "*.aab" || true
       - uses: actions/upload-artifact@v4
         with:
           name: Claude Code - Avaperka
