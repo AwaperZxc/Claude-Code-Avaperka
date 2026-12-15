@@ -662,7 +662,7 @@
     <b id="artTitle"></b>
     <button class="btn" id="artMode" hidden>Код</button>
     <button class="btn" id="artSave" hidden>Сохранить</button>
-    <button class="iconbtn" id="artDl" aria-label="Скачать файл"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
+    <button class="iconbtn" id="artShare" aria-label="Поделиться файлом"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.3M8.2 13.2l7.6 4.3"/></svg></button>\n    <button class="iconbtn" id="artDl" aria-label="Скачать файл"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
     <button class="iconbtn" id="artDel" aria-label="Удалить"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></button>
   </div>
   <div class="art-body" id="artBody"></div>
@@ -2140,59 +2140,61 @@ function ensureArtEntry(blk) {
   return a;
 }
 const EXT_MAP = { html:"html", htm:"htm", css:"css", js:"js", javascript:"js", ts:"ts", py:"py", json:"json", md:"md", xml:"xml", java:"java", kt:"kt", c:"c", cpp:"cpp", cs:"cs", go:"go", rs:"rs", php:"php", "":"txt" };
-const MIME_MAP = { html:"text/html", htm:"text/html", css:"text/css", js:"text/javascript", javascript:"text/javascript", ts:"text/plain", py:"text/x-python", json:"application/json", md:"text/markdown", xml:"application/xml", java:"text/plain", kt:"text/plain", c:"text/plain", cpp:"text/plain", cs:"text/plain", go:"text/plain", rs:"text/plain", php:"text/plain", "":"text/plain" };
-/* Запись файла на устройство: системное окно «Куда сохранить» -> системный шер -> «Загрузки» */
-async function saveDeviceFile(a) {
-  if (!a) return false;
+function artFileName(a) {
   let name = a.title || "файл";
   const ext = EXT_MAP[(a.lang || "").toLowerCase()] || "txt";
   if (!/\.[a-z0-9]{1,6}$/i.test(name)) name += "." + ext;
-  const mime = MIME_MAP[(a.lang || "").toLowerCase()] || "text/plain";
-  const blob = new Blob([a.code], { type:mime + ";charset=utf-8" });
-  /* Уровень 1: системный диалог выбора места (файлы устройства) */
-  if (window.showSaveFilePicker) {
-    try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: name,
-        types: [{ description: "Файл кода", accept: { [mime]: ["." + ext] } }]
-      });
-      const w = await handle.createWritable();
-      await w.write(blob); await w.close();
-      toast("Сохранено в файлы: " + handle.name);
-      return true;
-    } catch (e) {
-      if (e && e.name === "AbortError") { toast("Сохранение отменено"); return true; }
-      /* не получилось — идём ниже */
-    }
-  }
-  /* Уровень 2: системное меню Android — «Сохранить в файлы», Диск и т. д. */
+  return name;
+}
+function artMime(name) {
+  if (/\.html?$/i.test(name)) return "text/html";
+  if (/\.json$/i.test(name)) return "application/json";
+  if (/\.md$/i.test(name)) return "text/markdown";
+  if (/\.css$/i.test(name)) return "text/css";
+  if (/\.m?js$/i.test(name)) return "text/javascript";
+  return "text/plain";
+}
+/* Гарантированный способ: файл падает в «Загрузки» устройства */
+function saveToDevice(a) {
+  if (!a) return;
+  const name = artFileName(a);
   try {
-    const file = new File([blob], name, { type: mime });
-    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      toast("Готово — файл передан системе");
-      return true;
-    }
-  } catch (e) {
-    if (e && e.name === "AbortError") { toast("Сохранение отменено"); return true; }
-  }
-  /* Уровень 3: обычная скачка в «Загрузки» */
-  try {
+    const blob = new Blob([a.code], { type: artMime(name) + ";charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url; link.download = name;
-    link.style.display = "none";
+    link.href = url; link.download = name; link.rel = "noopener";
     document.body.appendChild(link);
     link.click();
-    setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 6000);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
     toast("Файл скачан в «Загрузки»: " + name);
-    return true;
   } catch (e) {
     toast("Не удалось сохранить файл: " + (e && e.message ? e.message : "ошибка"));
-    return false;
   }
 }
-function downloadArt(a) { saveDeviceFile(a); }
+/* Сохранение с выбором места: системное меню телефона */
+function saveWithPicker(a) {
+  if (!a) return;
+  const name = artFileName(a);
+  try {
+    const file = new File([a.code], name, { type: artMime(name) });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      /* вызывается синхронно из обработчика клика — иначе браузер блокирует */
+      navigator.share({ files: [file], title: name }).then(() => {
+        toast("Файл сохранён: " + name);
+      }).catch(err => {
+        if (err && err.name === "AbortError") {
+          toast("Сохранение отменено — файл можно скачать кнопкой ↓");
+        } else {
+          saveToDevice(a);
+        }
+      });
+      return;
+    }
+  } catch (e) {}
+  saveToDevice(a);
+}
+function downloadArt(a) { saveToDevice(a); }
 function paintLiveArts(node, m) {
   try {
     const blocks = msgArts(m).filter(b => !artIsHtml(b) || /<\/html>/i.test(b.code));
@@ -2431,12 +2433,13 @@ function openArt(id, edit) {
 }
 $("#artClose").addEventListener("click", () => { $("#artView").hidden = true; artCur = null; renderArts(); });
 $("#artMode").addEventListener("click", () => { artEditOn = !artEditOn; paintArt(); });
-$("#artSave").addEventListener("click", async () => {
+$("#artSave").addEventListener("click", () => {
   if (!artCur) return;
   artCur.t = Date.now(); save();
-  await saveDeviceFile(artCur);
+  saveWithPicker(artCur);
 });
-$("#artDl").addEventListener("click", () => downloadArt(artCur));
+$("#artDl").addEventListener("click", () => saveToDevice(artCur));
+$("#artShare").addEventListener("click", () => saveWithPicker(artCur));
 $("#artDel").addEventListener("click", () => {
   state.arts = state.arts.filter(x => x !== artCur);
   save();
