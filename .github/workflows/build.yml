@@ -16,14 +16,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-          cache-disabled: true
       - name: Показать SHA-256
-        run: gradle signingReport | grep -A2 "SHA-256"
+        run: keytool -list -v -keystore avaperka.keystore -storepass avaperka123 | grep SHA256
       - name: Build
-        run: |
-          rm -rf ~/.gradle/caches
-          gradle assembleDebug --refresh-dependencies
+        run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/debug/Claude Code - Avaperka.apk
