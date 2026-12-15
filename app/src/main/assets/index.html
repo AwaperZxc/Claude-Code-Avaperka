@@ -399,6 +399,26 @@
   .art-card:hover .art-prev, .art-card:active .art-prev { filter:brightness(1.08); }
   .art-card h4 { font-size:15.5px; font-weight:600; margin-top:9px; overflow-wrap:anywhere; }
   .art-card small { color:var(--muted); font-size:12.5px; }
+
+  /* карточка артефакта прямо в чате (как у Claude) */
+  .inline-art { margin-top:10px; background:var(--panel); border-radius:18px; padding:12px; border:1px solid transparent; cursor:pointer; animation:artIn .3s ease-out both; }
+  .inline-art:active { background:var(--raise); }
+  body.light .inline-art { border-color:#e3ded2; box-shadow:0 1px 3px rgba(70,55,40,.07); }
+  .inline-art .art-prev.in { position:relative; height:200px; border-radius:12px; overflow:hidden; background:#1f1e1d; box-shadow:inset 0 0 0 1px rgba(0,0,0,.14); }
+  body.light .inline-art .art-prev.in { box-shadow:inset 0 0 0 1px #e3ded2; }
+  .inline-art .art-prev.in iframe { position:absolute; top:0; left:0; width:560px; height:840px; border:none; transform-origin:0 0; pointer-events:none; }
+  .inline-art .art-prev.in pre { margin:0; height:100%; overflow:hidden; padding:10px 12px; font-size:11px; line-height:1.5; color:#e8e6e1; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .inline-meta { display:flex; align-items:center; gap:10px; margin-top:9px; }
+  .inline-tl { flex:1; min-width:0; }
+  .inline-tl h4 { font-size:15.5px; font-weight:600; overflow-wrap:anywhere; }
+  .inline-tl small { color:var(--muted); font-size:12.5px; display:block; }
+  .dlbtn { width:42px; height:42px; border-radius:50%; background:var(--raise); border:1px solid var(--edge); display:grid; place-items:center; color:var(--text); flex-shrink:0; }
+  body.light .dlbtn { background:#fff; box-shadow:0 1px 3px rgba(70,55,40,.12); }
+  .dlbtn:active { background:var(--line); }
+  .dlbtn svg.i { width:19px; height:19px; }
+  .art-play { position:absolute; left:10px; bottom:10px; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:6px 12px; border-radius:14px; background:#000b; color:#fff; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); box-shadow:0 2px 8px rgba(0,0,0,.35); pointer-events:none; }
+  .art-play::before { content:""; width:0; height:0; border-left:8px solid #6fe3a5; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  body.light .art-play { background:#262624d9; }
   #artView { z-index:30; flex-direction:column; align-items:stretch; }
   #artView .art-bar { display:flex; align-items:center; gap:7px; padding:10px; background:var(--panel); }
   #artView .art-bar b { flex:1; font:500 15px var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -642,6 +662,7 @@
     <b id="artTitle"></b>
     <button class="btn" id="artMode" hidden>Код</button>
     <button class="btn" id="artSave" hidden>Сохранить</button>
+    <button class="iconbtn" id="artDl" aria-label="Скачать файл"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></button>
     <button class="iconbtn" id="artDel" aria-label="Удалить"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13"/></svg></button>
   </div>
   <div class="art-body" id="artBody"></div>
@@ -945,6 +966,7 @@ function history(chat, p) {
                   think:"Перед ответом обдумай задачу шаг за шагом. Разложи решение на этапы и отвечай подробно и тщательно." };
   const base = state.settings.system.trim();
   let sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
+  sys += "\n\nКогда создаёшь игру, сайт, страницу, визуализацию или любой файл — выдавай полный готовый код одним блоком кода и подписывай имя файла (например: index.html). Не разбивай файл на части и не сокращай код: пользователь сохранит его как готовый файл.";
   if (state.settings.agentPhone) {
     sys += "\n\n" + [
       "У тебя есть доступ к управлению телефоном пользователя.",
@@ -1051,7 +1073,7 @@ async function generate(chat) {
       status[p.id] = "wait"; paintStatus();
 
       let frame = 0, histChars = 0;
-      const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { stopThink(me.node); me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); scrollDown(); paintCode(t); } };
+      const paint = () => { frame = 0; const t = visible(reply.content); if (t && job === me) { stopThink(me.node); me.node.querySelector(".md").innerHTML = markdown(fixArts(t)); paintLiveArts(me.node, reply); scrollDown(); paintCode(t); } };
       try {
         const hist = history(chat, p);
         histChars = hist.reduce((a, m) => a + (typeof m.content === "string" ? m.content.length : 400), 0);
@@ -1263,6 +1285,7 @@ function renderChat() {
       return;
     }
     const n = botNode(m);
+    if (m.role === "assistant") msgArts(m).forEach(blk => n.appendChild(inlineArtCard(blk)));
     const acts = el("div", "acts");
     if (m.role === "assistant") acts.appendChild(btn(null, "Копировать", () => copy(m.content)));
     if (i === msgs.length - 1 && !job) acts.appendChild(btn(null, m.role === "assistant" ? "Ответить заново" : "Повторить", retry));
@@ -2062,6 +2085,97 @@ async function runCmd(i) {
 /* ========== Артефакты ========== */
 let artCur = null, artEditOn = false;
 const artIsHtml = a => /^html?$/i.test(a.lang) || /<html|<!doctype/i.test(a.code);
+function artNameOf(blk) {
+  let name = (blk.name || "").trim();
+  if (!name) {
+    const ttl = (blk.code.match(/<title>([^<]{1,60})<\/title>/i) || [])[1];
+    const h1 = (blk.code.match(/<h1[^>]*>([^<]{1,60})<\/h1>/i) || [])[1];
+    name = (ttl || h1 || "").trim() || (artIsHtml(blk) ? "страница.html" : "файл." + (blk.lang || "txt"));
+    if (artIsHtml(blk) && !/\.[a-z]+$/i.test(name)) name += ".html";
+  }
+  return name;
+}
+function msgArts(m) {
+  if (!m || m.role !== "assistant") return [];
+  const res = [];
+  extractBlocks(visible(m.content)).forEach(b => {
+    if (!b.lines.length || b.lines.length < 3) return;
+    const code = b.lines.join("\n");
+    if (!artIsHtml({ lang:b.lang, code }) && !b.name) return;
+    res.push({ title:artNameOf({ lang:b.lang, code, name:b.name }), lang:b.lang || "", code });
+  });
+  return res.slice(0, 2);
+}
+function ensureArtEntry(blk) {
+  const old = state.arts.find(a => a.title === blk.title);
+  if (old) {
+    if (old.code !== blk.code) { old.code = blk.code; old.lang = blk.lang || old.lang; old.t = Date.now(); save(); if (tab === "arts") renderArts(); }
+    return old;
+  }
+  const a = { id:uid(), title:blk.title, lang:blk.lang || "", code:blk.code, t:Date.now() };
+  state.arts.unshift(a); save();
+  if (tab === "arts") renderArts();
+  return a;
+}
+const EXT_MAP = { html:"html", htm:"htm", css:"css", js:"js", javascript:"js", ts:"ts", py:"py", json:"json", md:"md", xml:"xml", java:"java", kt:"kt", c:"c", cpp:"cpp", cs:"cs", go:"go", rs:"rs", php:"php", "":"txt" };
+function downloadArt(a) {
+  if (!a) return;
+  let name = a.title || "файл";
+  const ext = EXT_MAP[(a.lang || "").toLowerCase()] || "txt";
+  if (!/\.[a-z0-9]{1,6}$/i.test(name)) name += "." + ext;
+  const mime = /\.html?$/i.test(name) ? "text/html" : "text/plain";
+  const blob = new Blob([a.code], { type:mime + ";charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = name;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("Сохранено: " + name);
+}
+function paintLiveArts(node, m) {
+  try {
+    const blocks = msgArts(m).filter(b => !artIsHtml(b) || /<\/html>/i.test(b.code));
+    if (!blocks.length) return;
+    let holder = node.querySelector(".arts-live");
+    if (!holder) { holder = el("div", "arts-live"); node.appendChild(holder); }
+    const have = holder.querySelectorAll(".inline-art").length;
+    for (let i = have; i < blocks.length; i++) holder.appendChild(inlineArtCard(blocks[i]));
+  } catch (e) {}
+}
+function inlineArtCard(blk) {
+  const card = el("div", "inline-art");
+  const prev = el("div", "art-prev in");
+  if (artIsHtml(blk)) {
+    const f = document.createElement("iframe");
+    f.setAttribute("sandbox", "allow-scripts");
+    f.srcdoc = blk.code;
+    prev.appendChild(f);
+    const kind = el("span", "art-kind", "html");
+    kind.style.setProperty("--c", "#6fe3a5");
+    prev.appendChild(kind);
+    const play = el("span", "art-play", "Играть");
+    prev.appendChild(play);
+    requestAnimationFrame(() => { const s = (prev.clientWidth || 320) / 560; f.style.transform = "scale(" + s.toFixed(4) + ")"; });
+  } else {
+    const pre = el("pre");
+    pre.innerHTML = hl(blk.code.slice(0, 1200));
+    prev.appendChild(pre);
+    const kind = el("span", "art-kind", (blk.lang || "код").toLowerCase());
+    prev.appendChild(kind);
+  }
+  const meta = el("div", "inline-meta");
+  const tl = el("div", "inline-tl");
+  tl.appendChild(el("h4", null, blk.title));
+  tl.appendChild(el("small", null, artIsHtml(blk) ? "Тап — открыть и поиграть" : "Документ · Только вы"));
+  const dl = el("button", "dlbtn");
+  dl.setAttribute("aria-label", "Скачать файл");
+  dl.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>';
+  dl.addEventListener("click", e => { e.stopPropagation(); downloadArt(blk); });
+  meta.append(tl, dl);
+  card.append(prev, meta);
+  card.addEventListener("click", () => { const a = ensureArtEntry(blk); openArt(a.id); });
+  return card;
+}
 function collectArts(chat) {
   const last = [...chat.messages].reverse().find(m => m.role === "assistant");
   if (!last) return;
@@ -2173,6 +2287,7 @@ function openArt(id, edit) {
 $("#artClose").addEventListener("click", () => { $("#artView").hidden = true; artCur = null; renderArts(); });
 $("#artMode").addEventListener("click", () => { artEditOn = !artEditOn; paintArt(); });
 $("#artSave").addEventListener("click", () => { if (artCur) { artCur.t = Date.now(); save(); } toast("Артефакт сохранён"); });
+$("#artDl").addEventListener("click", () => downloadArt(artCur));
 $("#artDel").addEventListener("click", () => {
   state.arts = state.arts.filter(x => x !== artCur);
   save();
