@@ -20,7 +20,12 @@ jobs:
         run: keytool -list -v -keystore avaperka.keystore -storepass avaperka123 | grep SHA256
       - name: Build
         run: gradle assembleDebug
+      - name: Показать собранные APK
+        run: find app/build/outputs -name "*.apk" -o -name "*.aab" || true
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/Claude Code - Avaperka.apk
+          name: Claude Code - Avaperka
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/outputs/apk/**/*.aab
+          if-no-files-found: error
