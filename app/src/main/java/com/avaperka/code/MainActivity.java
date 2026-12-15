@@ -2,21 +2,26 @@ package com.avaperka.code;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -27,6 +32,9 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
@@ -63,6 +71,7 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "AndroidAuth");
         web.addJavascriptInterface(new PhoneBridge(this), "AndroidPhone");
+        web.addJavascriptInterface(new SaveBridge(), "AndroidBridge");
         web.loadUrl("file:///android_asset/index.html");
 
         requestPermissionsNow();
@@ -77,9 +86,14 @@ public class MainActivity extends Activity {
                 need.add(Manifest.permission.POST_NOTIFICATIONS);
             if (checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED)
                 need.add(Manifest.permission.READ_MEDIA_IMAGES);
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         } else {
             if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                 need.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+                need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         }
         if (!need.isEmpty())
             requestPermissions(need.toArray(new String[0]), 100);
@@ -126,6 +140,73 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
+
+    /* ===== Сохранение файлов из игры/кода в «Загрузки» ===== */
+
+    private class SaveBridge {
+        @JavascriptInterface
+        public void saveFile(final String name, final String base64, final String mime) {
+            new Thread(() -> saveToDownloads(name, base64, mime)).start();
+        }
+    }
+
+    private static String guessMime(String name) {
+        String n = name == null ? "" : name.toLowerCase();
+        if (n.endsWith(".html") || n.endsWith(".htm")) return "text/html";
+        if (n.endsWith(".js")) return "text/javascript";
+        if (n.endsWith(".css")) return "text/css";
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".md")) return "text/markdown";
+        return "text/plain";
+    }
+
+    private void saveToDownloads(String name, String base64, String mime) {
+        String fileName = (name == null || name.trim().isEmpty()) ? "файл.html" : name.trim();
+        String type = (mime == null || mime.trim().isEmpty()) ? guessMime(fileName) : mime.trim();
+        try {
+            final byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                cv.put(MediaStore.Downloads.MIME_TYPE, type);
+                cv.put(MediaStore.Downloads.IS_PENDING, 1);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) throw new IllegalStateException("система не дала создать файл");
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) throw new IllegalStateException("не открыть поток записи");
+                    os.write(bytes);
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(uri, done, null, null);
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, fileName);
+                int n = 1;
+                while (f.exists()) {
+                    String base = fileName;
+                    int dot = fileName.lastIndexOf('.');
+                    String stem = dot > 0 ? fileName.substring(0, dot) : fileName;
+                    String ext = dot > 0 ? fileName.substring(dot) : "";
+                    f = new File(dir, stem + "-" + (n++) + ext);
+                }
+                try (FileOutputStream fo = new FileOutputStream(f)) {
+                    fo.write(bytes);
+                }
+            }
+            String ok = "Файл сохранён в «Загрузки»: " + fileName;
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, ok, Toast.LENGTH_LONG).show());
+            jsOn("window.onAndroidSaved(" + JSONObject.quote(fileName) + ")");
+        } catch (Exception e) {
+            final String msg = e.getMessage() != null ? e.getMessage() : String.valueOf(e);
+            final String err = "Не удалось сохранить: " + msg;
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, err, Toast.LENGTH_LONG).show());
+            jsOn("window.onAndroidSaveError(" + JSONObject.quote(msg) + ")");
+        }
+    }
+
+    /* ===== Вход через Google ===== */
 
     private class Bridge {
         @JavascriptInterface
