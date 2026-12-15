@@ -969,7 +969,7 @@ function history(chat, p) {
   const base = state.settings.system.trim();
   let sys = (base ? base + "\n\n" : "") + (modes[state.settings.mode] || "");
   sys += "\n\nКогда создаёшь игру, сайт, страницу, визуализацию или любой файл — выдавай полный готовый код одним блоком кода и подписывай имя файла (например: index.html). Не разбивай файл на части и не сокращай код: пользователь сохранит его как готовый файл.";
-  sys += "\n\nЕсли ответ — большой структурированный текст (практическая работа, сочинение, конспект, доклад, отчёт, статья): оформи весь документ как markdown внутри одного блока кода с меткой md и именем файла в первой строке, например: ```md Практическая работа.md. Весь текст документа должен быть внутри этого блока; вне блока — только одна короткая фраза-вступление. Для школьных работ (практическая, сочинение, доклад, конспект, реферат) пиши только авторский текст — без кода на Python или любом другом языке, если код не запрошен прямо. Ровно один блок с текстом на весь ответ: не выдавай несколько блоков кода, не дублируй текст «фрагментами».";
+  sys += "\n\nЕсли ответ — большой структурированный текст (практическая работа, сочинение, конспект, доклад, отчёт, статья): оформи весь документ как markdown внутри одного блока кода с меткой md и именем файла в первой строке, например: ```md Практическая работа.md. Весь текст документа должен быть внутри этого блока; вне блока — только одна короткая фраза-вступление.";
   if (state.settings.agentPhone) {
     sys += "\n\n" + [
       "У тебя есть доступ к управлению телефоном пользователя.",
@@ -2112,7 +2112,7 @@ function msgArts(m) {
     const isDoc = !artIsHtml({ lang:b.lang, code }) && /^(md|markdown|txt|text)$/i.test(b.lang || "") &&
                   !/\.(js|py|css|json|xml|java|kt|c|cpp|cs|go|rs|php|ts)$/i.test(b.name || "");
     if (!artIsHtml({ lang:b.lang, code }) && !isDoc && !b.name) return;
-    res.push({ title:artNameOf({ lang:b.lang, code, name:b.name }), lang:b.lang || "", code, doc:isDoc });
+    res.push({ title:artNameOf({ lang:b.lang, code, name:b.name }), lang:b.lang || "", code });
   });
   if (!res.length) {
     const txt = visible(m.content).trim();
@@ -2120,11 +2120,6 @@ function msgArts(m) {
       const h = ((txt.match(/^#{1,3}\s*(.{3,60})$/m) || [])[1] || (txt.match(/\*\*([^*\n]{3,60})\*\*/) || [])[1] || "Документ").trim();
       res.push({ title:h, lang:"md", code:txt });
     }
-  }
-  const docs = res.filter(r => r.doc);
-  if (docs.length) {
-    const named = res.filter(r => !r.doc && r.title && /\.(html?|js|py|css|json|ts)$/i.test(r.title));
-    return [docs[0]].concat(named).slice(0, 2);
   }
   return res.slice(0, 2);
 }
@@ -2140,19 +2135,51 @@ function ensureArtEntry(blk) {
   return a;
 }
 const EXT_MAP = { html:"html", htm:"htm", css:"css", js:"js", javascript:"js", ts:"ts", py:"py", json:"json", md:"md", xml:"xml", java:"java", kt:"kt", c:"c", cpp:"cpp", cs:"cs", go:"go", rs:"rs", php:"php", "":"txt" };
-function downloadArt(a) {
-  if (!a) return;
-  let name = a.title || "файл";
-  const ext = EXT_MAP[(a.lang || "").toLowerCase()] || "txt";
+const MIME_MAP = { html:"text/html", htm:"text/html", css:"text/css", js:"text/javascript", javascript:"text/javascript", ts:"text/typescript", py:"text/x-python", json:"application/json", md:"text/markdown", xml:"application/xml", java:"text/plain", kt:"text/plain", c:"text/plain", cpp:"text/plain", cs:"text/plain", go:"text/plain", rs:"text/plain", php:"application/x-httpd-php", "":"text/plain" };
+function artFileName(a) {
+  let name = (a && a.title) || "файл";
+  const ext = EXT_MAP[((a && a.lang) || "").toLowerCase()] || "txt";
   if (!/\.[a-z0-9]{1,6}$/i.test(name)) name += "." + ext;
-  const mime = /\.html?$/i.test(name) ? "text/html" : "text/plain";
-  const blob = new Blob([a.code], { type:mime + ";charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = name;
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast("Сохранено: " + name);
+  return name;
+}
+function artFile(a) {
+  const name = artFileName(a);
+  const mime = MIME_MAP[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] || "text/plain";
+  return new File([a.code], name, { type: mime + ";charset=utf-8" });
+}
+async function downloadArt(a) {
+  if (!a) return;
+  const file = artFile(a);
+  const name = file.name;
+  // 1) Настоящий системный диалог «Куда сохранить» (Chrome/Edge на компьютере)
+  if (window.showSaveFilePicker) {
+    try {
+      const ext = "." + name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+      const h = await window.showSaveFilePicker({ suggestedName: name,
+        types: [{ description: "Файл " + ext, accept: { [file.type.split(";")[0]]: [ext] } }] });
+      const w = await h.createWritable();
+      await w.write(file);
+      await w.close();
+      toast("Сохранено: " + h.name);
+      return;
+    } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  // 2) Системное меню Android: «Сохранить в файлы», Диск, Telegram и т. д.
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  // 3) Обычное скачивание — файл попадёт в папку «Загрузки»
+  try {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast("Скачано в «Загрузки»: " + name);
+  } catch (e) { toast("Не удалось сохранить файл"); }
 }
 function paintLiveArts(node, m) {
   try {
@@ -2170,49 +2197,59 @@ function artIsDoc(a) {
   return /^(md|markdown|txt|text)?$/i.test(a.lang || "") &&
          !/\.(js|py|css|json|xml|java|kt|c|cpp|cs|go|rs|php|ts)$/i.test(a.title || "");
 }
-function mdToHtmlDoc(src) {
-  const lines = String(src).replace(/\r/g, "").split("\n");
+function mdToHtmlDoc(md) {
+  const lines = String(md || "").replace(/\r/g, "").split("\n");
   const out = [];
-  let para = [];
-  const flush = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } };
+  let para = [], list = null, inFence = false, fenceBuf = [];
+  const flushPara = () => { if (para.length) { out.push("<p>" + para.map(inline).join("<br>") + "</p>"); para = []; } };
+  const closeList = () => { if (list) { out.push("<" + list.tag + (list.start ? ' start="' + list.start + '"' : "") + ">" + list.items.join("") + "</" + list.tag + ">"); list = null; } };
   const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
   for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
     let m;
-    if ((m = l.match(/^\s*```\s*([\w+#.-]*)/))) {
-      flush();
-      const code = [];
-      while (++i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i]);
-      out.push("<pre><code>" + esc(code.join("\n")) + "</code></pre>");
-    } else if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
-      flush();
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      if (inFence) { out.push("<pre><code>" + esc(fenceBuf.join("\n")) + "</code></pre>"); fenceBuf = []; inFence = false; }
+      else { flushPara(); closeList(); fenceBuf = []; inFence = true; }
+      continue;
+    }
+    if (inFence) { fenceBuf.push(l); continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*?)(\s*#+\s*)?$/))) {
+      flushPara(); closeList();
+      const lvl = Math.min(m[1].length, 3);
+      out.push("<h" + lvl + ">" + inline(m[2].replace(/[*`#]/g, "").trim()) + "</h" + lvl + ">");
+      continue;
+    }
+    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(l)) { flushPara(); closeList(); out.push("<hr>"); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
+      flushPara(); closeList();
       let html = "<table><tr>" + cells(l).map(c => "<th>" + inline(c) + "</th>").join("") + "</tr>";
-      for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++)
-        html += "<tr>" + cells(lines[i]).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>";
+      for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) html += "<tr>" + cells(lines[i]).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>";
       i--;
       out.push(html + "</table>");
-    } else if ((m = l.match(/^(#{1,6})\s+(.*)/))) {
-      flush();
-      const lv = Math.min(m[1].length, 3);
-      out.push("<h" + lv + ">" + inline(m[2]) + "</h" + lv + ">");
-    } else if ((m = l.match(/^\s*([-*\u2022]|\d+[.)])\s+(.*)/))) {
-      flush();
+      continue;
+    }
+    if ((m = l.match(/^\s*([-*•]|\d+[.)])\s+(.*)/))) {
+      flushPara();
       const ordered = /\d/.test(m[1]);
-      const re = ordered ? /^\s*\d+[.)]\s+(.*)/ : /^\s*[-*\u2022]\s+(.*)/;
-      const start = ordered ? ' start="' + parseInt(m[1], 10) + '"' : "";
-      const items = [];
-      let it;
-      for (; i < lines.length && (it = lines[i].match(re)); i++) items.push("<li>" + inline(it[1]) + "</li>");
-      i--;
-      out.push("<" + (ordered ? "ol" + start : "ul") + ">" + items.join("") + "</" + (ordered ? "ol" : "ul") + ">");
-    } else if ((m = l.match(/^>\s?(.*)/))) {
-      flush(); out.push("<blockquote>" + inline(m[1]) + "</blockquote>");
-    } else if (/^\s*(---+|\*\*\*+)\s*$/.test(l)) {
-      flush(); out.push("<hr>");
-    } else if (!l.trim()) flush();
-    else para.push(l);
+      const tag = ordered ? "ol" : "ul";
+      const re = ordered ? /^\s*\d+[.)]\s+(.*)/ : /^\s*[-*•]\s+(.*)/;
+      if (!list || list.tag !== tag) { closeList(); list = { tag:tag, items:[], start:ordered ? parseInt(m[1], 10) : 0 }; }
+      let item = inline(m[2]);
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() && !/^\s*([-*•]|\d+[.)])\s/.test(lines[j]) && !/^#{1,6}\s/.test(lines[j]) && !/^\s*```/.test(lines[j]) && !/^\s*\|/.test(lines[j])) {
+        item += " " + inline(lines[j].trim());
+        j++;
+      }
+      i = j - 1;
+      list.items.push("<li>" + item + "</li>");
+      continue;
+    }
+    if ((m = l.match(/^>\s?(.*)/))) { flushPara(); closeList(); out.push("<blockquote>" + inline(m[1]) + "</blockquote>"); continue; }
+    if (!l.trim()) { flushPara(); closeList(); continue; }
+    para.push(l);
   }
-  flush();
+  if (inFence && fenceBuf.length) out.push("<pre><code>" + esc(fenceBuf.join("\n")) + "</code></pre>");
+  flushPara(); closeList();
   return out.join("");
 }
 function docHtml(mdSrc) {
@@ -2268,18 +2305,12 @@ function collectArts(chat) {
   extractBlocks(visible(last.content)).forEach(b => {
     if (!b.lines.length || b.lines.length < 3) return;
     const code = b.lines.join("\n");
-    const isDoc = artIsDoc({ lang:b.lang, code, name:b.name });
     let name = b.name;
     if (!name) {
       const ttl = (code.match(/<title>([^<]{1,60})<\/title>/i) || [])[1];
       const h1 = (code.match(/<h1[^>]*>([^<]{1,60})<\/h1>/i) || [])[1];
-      if (isDoc) {
-        const h = (code.match(/^#{1,2}\s*(.{3,60})\s*$/m) || [])[1];
-        name = ((h || "").trim().replace(/[*`#]/g, "")) || "документ.md";
-      } else if (artIsHtml({ lang:b.lang, code })) {
-        name = (ttl || h1 || "").trim() || "страница.html";
-        if (!/\.[a-z]+$/i.test(name)) name += ".html";
-      } else return;
+      name = (ttl || h1 || "").trim() || (artIsHtml({ lang:b.lang, code }) ? "страница.html" : "фрагмент." + (b.lang || "txt"));
+      if (artIsHtml({ lang:b.lang, code }) && !/\.[a-z]+$/i.test(name)) name += ".html";
     }
     const old = state.arts.find(a => a.title === name);
     if (old && old.code === code) return;
@@ -2324,15 +2355,6 @@ function renderArts() {
       kind.style.setProperty("--c", "#6fe3a5");
       prev.appendChild(kind);
       requestAnimationFrame(() => { const s = (prev.clientWidth || 320) / 560; f.style.transform = "scale(" + s.toFixed(4) + ")"; });
-    } else if (artIsDoc(a)) {
-      const f = document.createElement("iframe");
-      f.setAttribute("sandbox", "allow-scripts");
-      f.srcdoc = docHtml(a.code);
-      prev.appendChild(f);
-      const kind = el("span", "art-kind", "документ");
-      kind.style.setProperty("--c", "#6cc4ff");
-      prev.appendChild(kind);
-      requestAnimationFrame(() => { const sc = (prev.clientWidth || 320) / 560; f.style.transform = "scale(" + sc.toFixed(4) + ")"; });
     } else {
       const pre = el("pre");
       pre.innerHTML = hl(a.code.slice(0, 700));
@@ -2392,7 +2414,7 @@ function openArt(id, edit) {
 }
 $("#artClose").addEventListener("click", () => { $("#artView").hidden = true; artCur = null; renderArts(); });
 $("#artMode").addEventListener("click", () => { artEditOn = !artEditOn; paintArt(); });
-$("#artSave").addEventListener("click", () => { if (artCur) { artCur.t = Date.now(); save(); } toast("Артефакт сохранён"); });
+$("#artSave").addEventListener("click", () => { if (artCur) { artCur.t = Date.now(); save(); downloadArt(artCur); } });
 $("#artDl").addEventListener("click", () => downloadArt(artCur));
 $("#artDel").addEventListener("click", () => {
   state.arts = state.arts.filter(x => x !== artCur);
