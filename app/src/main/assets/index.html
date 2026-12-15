@@ -2140,92 +2140,78 @@ function ensureArtEntry(blk) {
   return a;
 }
 const EXT_MAP = { html:"html", htm:"htm", css:"css", js:"js", javascript:"js", ts:"ts", py:"py", json:"json", md:"md", xml:"xml", java:"java", kt:"kt", c:"c", cpp:"cpp", cs:"cs", go:"go", rs:"rs", php:"php", "":"txt" };
-/* ========== Сохранение файла на устройство ========== */
 function artFileName(a) {
-  let name = (a && a.title) || "файл";
+  let name = a.title || "файл";
   const ext = EXT_MAP[(a.lang || "").toLowerCase()] || "txt";
   if (!/\.[a-z0-9]{1,6}$/i.test(name)) name += "." + ext;
   return name;
 }
-function manualSaveDialog(name, code) {
+function artMimeOf(name) { return /\.html?$/i.test(name) ? "text/html" : "text/plain"; }
+function openManualSave(name, code) {
   const box = $("#dialogBox");
   box.textContent = "";
-  const note = el("p", "note", "Этот браузер не даёт скачивать файлы. Скопируй код, открой файловый менеджер (или заметки), создай файл «" + name + "» и вставь код туда.");
-  note.style.cssText = "font-size:14px;line-height:1.5";
+  const note = el("p", "note", "Приложение пока не умеет писать файлы на диск. Скопируй код и вставь в файл «" + name + "» через любой файловый менеджер — или пересобери приложение по новой MainActivity.java, и кнопки начнут сохранять в «Загрузки» сами.");
   const ta = document.createElement("textarea");
   ta.className = "field";
-  ta.readOnly = true;
   ta.style.minHeight = "180px";
   ta.value = code;
-  const cp = btn("btn main wide", "Скопировать код", async () => { await copy(code); });
-  box.append(boxHead("Ручное сохранение"), note, ta, cp);
+  const ok = btn("btn main wide", "Скопировать код", async () => {
+    let done = false;
+    try { await navigator.clipboard.writeText(code); done = true; } catch (e) {}
+    if (!done) { ta.focus(); ta.select(); try { done = document.execCommand("copy"); } catch (e) {} }
+    toast(done ? "Код скопирован — вставь его в файл «" + name + "»" : "Выдели текст и скопируй вручную");
+  });
+  box.append(boxHead("Ручное сохранение"), note, ta, ok);
   $("#dialog").hidden = false;
 }
-function directDownload(name, blob) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url; link.download = name; link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
-}
-async function saveArtToDevice(a) {
-  if (!a) return;
-  const name = artFileName(a);
-  const mime = /\.html?$/i.test(name) ? "text/html" : "text/plain";
-  const blob = new Blob([a.code], { type:mime + ";charset=utf-8" });
+function saveFileEverywhere(name, mime, code) {
   let file = null;
-  let canShare = false;
-  try { file = new File([blob], name, { type:mime }); canShare = !!(navigator.canShare && navigator.canShare({ files:[file] })); } catch (e) {}
-  // 1) Системное окно «Куда сохранить» (компьютер)
-  if (window.showSaveFilePicker) {
-    try {
-      const ext = (name.split(".").pop() || "txt").toLowerCase();
-      const h = await window.showSaveFilePicker({ suggestedName:name, types:[{ description:"Файл", accept:{ [mime]:["." + ext] } }] });
-      const w = await h.createWritable(); await w.write(blob); await w.close();
-      toast("Сохранено: " + h.name);
-    } catch (e) { if (e && e.name === "AbortError") toast("Сохранение отменено"); }
-    return;
-  }
-  // 2) Системное меню телефона с готовым файлом — выбери «Сохранить в файлы»
-  if (canShare) {
-    try {
-      await navigator.share({ files:[file], title:name });
-      toast("Готово — файл сохранён");
-    } catch (e) {
-      if (e && e.name === "AbortError") toast("Меню закрыто — файл не сохранён. Открой снова и выбери «Сохранить в файлы»");
-      else toast("Меню не открылось, пробую скачать…");
-      if (e && e.name !== "AbortError") { directDownload(name, blob); toast("Скачивание запущено: " + name + " — смотри шторку уведомлений"); }
-    }
-    return;
-  }
-  // 3) Прямая скачка — строго в момент касания
+  try { file = new File([code], name, { type:mime + ";charset=utf-8" }); } catch (e) {}
+  /* 1) мост приложения — самый надёжный путь внутри твоего APK */
   try {
-    directDownload(name, blob);
-    const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-    if (!navigator.share && isMobile) {
-      manualSaveDialog(name, a.code);
-    } else {
-      toast("Скачивание запущено: " + name + " — файл появится в «Загрузках»");
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
+      const b64 = btoa(unescape(encodeURIComponent(code)));
+      const ok = window.AndroidBridge.saveFile(name, b64);
+      if (ok === true || ok === "true") { toast("Файл сохранён в «Загрузки»: " + name); return; }
+      toast("Приложение не смогло записать файл");
+      openManualSave(name, code);
+      return;
     }
-  } catch (e) {
-    manualSaveDialog(name, a.code);
+  } catch (e) {}
+  /* 2) системное меню Android: «Сохранить в файлы» — выбор папки */
+  if (file && navigator.share && navigator.canShare) {
+    try {
+      if (navigator.canShare({ files:[file] })) {
+        navigator.share({ files:[file], title:name })
+          .then(() => toast("Если не выбрал «Сохранить в файлы» — нажми ↓ ещё раз"))
+          .catch(err => {
+            if (err && err.name === "AbortError") toast("Сохранение отменено");
+            else openManualSave(name, code);
+          });
+        return;
+      }
+    } catch (e) {}
   }
+  /* 3) в настоящем браузере (Chrome) — обычная скачка в «Загрузки» */
+  const isWebViewApp = /;\s*wv\)/i.test(navigator.userAgent || "");
+  if (!isWebViewApp) {
+    try {
+      const blob = new Blob([code], { type:mime + ";charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast("Файл скачан в «Загрузки»: " + name);
+      return;
+    } catch (e) {}
+  }
+  /* 4) честный запасной путь: ручное сохранение, без вранья «сохранено» */
+  openManualSave(name, code);
 }
 function downloadArt(a) {
   if (!a) return;
-  const name = artFileName(a);
-  const mime = /\.html?$/i.test(name) ? "text/html" : "text/plain";
-  const blob = new Blob([a.code], { type:mime + ";charset=utf-8" });
-  const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-  try {
-    directDownload(name, blob);
-    if (!navigator.share && isMobile) manualSaveDialog(name, a.code);
-    else toast("Скачивание запущено: " + name + " — файл появится в «Загрузках»");
-  } catch (e) {
-    manualSaveDialog(name, a.code);
-  }
+  saveFileEverywhere(artFileName(a), artMimeOf(a.title || ""), a.code);
 }
 function paintLiveArts(node, m) {
   try {
@@ -2465,7 +2451,12 @@ function openArt(id, edit) {
 }
 $("#artClose").addEventListener("click", () => { $("#artView").hidden = true; artCur = null; renderArts(); });
 $("#artMode").addEventListener("click", () => { artEditOn = !artEditOn; paintArt(); });
-$("#artSave").addEventListener("click", () => { if (artCur) { artCur.t = Date.now(); save(); saveArtToDevice(artCur); } });
+$("#artSave").addEventListener("click", () => {
+  if (artCur) {
+    artCur.t = Date.now(); save();
+    saveFileEverywhere(artFileName(artCur), artMimeOf(artCur.title || ""), artCur.code);
+  }
+});
 $("#artDl").addEventListener("click", () => downloadArt(artCur));
 $("#artDel").addEventListener("click", () => {
   state.arts = state.arts.filter(x => x !== artCur);
