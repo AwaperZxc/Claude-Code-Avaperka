@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private SpeechRecognizer recognizer;
     private static final int FILE_REQUEST = 101;
-    private static final String WEB_CLIENT_ID = "533841258025-qtr8jh9uiu6eag8uo1uonf75f2r8kcjg.apps.googleusercontent.com";
+    private static final String WEB_CLIENT_ID = "539841258025-qtr8jh9uiu6eag8uoiuon75f2r8kcjg.apps.googleusercontent.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
