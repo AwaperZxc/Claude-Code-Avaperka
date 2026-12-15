@@ -6,21 +6,21 @@ android {
     namespace 'com.avaperka.code'
     compileSdk 34
 
+    signingConfigs {
+        avaperka {
+            storeFile file("../avaperka.keystore")
+            storePassword "avaperka2026"
+            keyAlias "avaperka"
+            keyPassword "avaperka2026"
+        }
+    }
+
     defaultConfig {
         applicationId "com.avaperka.code"
         minSdk 24
         targetSdk 34
         versionCode 1
         versionName "1.0"
-    }
-
-    signingConfigs {
-        avaperka {
-            storeFile file("../avaperka.keystore")
-            storePassword "avaperka123"
-            keyAlias "avaperka"
-            keyPassword "avaperka123"
-        }
     }
 
     buildTypes {
