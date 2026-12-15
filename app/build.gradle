@@ -13,6 +13,21 @@ android {
         versionCode 1
         versionName "1.0"
     }
+
+    signingConfigs {
+        avaperka {
+            storeFile file("../avaperka.keystore")
+            storePassword "avaperka123"
+            keyAlias "avaperka"
+            keyPassword "avaperka123"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.avaperka
+        }
+    }
 }
 
 dependencies {
