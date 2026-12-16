@@ -283,7 +283,7 @@
   #send { width:44px; height:44px; border-radius:50%; background:var(--line); color:var(--ink); display:grid; place-items:center; flex-shrink:0; }
   #send svg.i { stroke-width:2.4; }
   #send:active { transform:scale(.92); }
-  #autoBtn { flex-shrink:0; align-self:center; height:36px; padding:0 12px; border-radius:18px; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--muted); background:var(--raise); border:1px solid var(--edge); transition:color .2s, background .2s, box-shadow .2s; }
+  #autoBtn { display:none !important; flex-shrink:0; align-self:center; height:36px; padding:0 12px; border-radius:18px; font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--muted); background:var(--raise); border:1px solid var(--edge); transition:color .2s, background .2s, box-shadow .2s; }
   #autoBtn.on { color:#fff; border-color:transparent; background:linear-gradient(135deg,#d97757,#e8835a); animation:autoPulse 2.2s ease-in-out infinite; }
   body.light #autoBtn.on { background:linear-gradient(135deg,#b35530,#d97757); }
   @keyframes autoPulse { 0%,100% { box-shadow:0 0 5px rgba(217,119,87,.35); } 50% { box-shadow:0 0 14px rgba(255,154,107,.6); } }
@@ -695,7 +695,7 @@
 <div id="composer">
   <div id="fileChip" hidden><img class="pthumb" id="chipThumb" hidden alt=""><span></span><button aria-label="Убрать файл">×</button></div>
   <div class="av-tools" aria-label="Режимы и инструменты">
-    <button type="button" class="av-tool" id="codeModeBtn" aria-pressed="false" title="Добавить контекст режима разработки">⌘ Code Mode <span class="tool-state">Выкл.</span></button>
+    <button type="button" class="av-tool" id="codeModeBtn" aria-pressed="false" title="Включить Avaperka Super Coder — усиленные инструкции для разработки">⌘ Super Coder <span class="tool-state">Выкл.</span></button>
     <button type="button" class="av-tool" id="skillsBtn" title="Выбрать навык">✦ Skills</button>
     <button type="button" class="av-tool" id="connectorsBtn" title="Управление подключениями">↗ Connectors</button>
   </div>
@@ -732,7 +732,7 @@
     <button class="btn wide" id="themeBtn">Оформление</button>
     <input class="field" id="chatSearch" placeholder="Поиск по чатам" autocomplete="off">
     <div id="chatList"></div>
-    <div class="about">Claude Code — Avaperka. Клиент для работы с Claude Code, собран по его образу. Можно подключать своего провайдера ИИ и задавать собственные модели<br>Автор: <a href="https://t.me/Avaperka" target="_blank" rel="noopener noreferrer">t.me/Avaperka</a></div>
+    <div class="about">Claude Code — Avaperka. Клиент для работы с Claude Code, собран по его образу. ИИ-модели временно отключены; доступен режим программирования и работа с файлами<br>Автор: <a href="https://t.me/Avaperka" target="_blank" rel="noopener noreferrer">t.me/Avaperka</a></div>
   </div>
 </div>
 
@@ -756,11 +756,8 @@
 
 /* ========== Бесплатные линии (ключ не нужен) ========== */
 const BUILTIN = [
-  { id:"kilo", name:"Kilo Free", color:"#c2a8ff", maxChars:120000,
-    desc:"Бесплатные модели без API-ключа: GLM, MiniMax и NVIDIA Nemotron для кода и больших контекстов. Каталог обновляется автоматически; лимиты зависят от IP и доступности.",
-    url:"https://ai-gateway.kilo.ai/api/v1", modelsUrl:"https://ai-gateway.kilo.ai/api/v1/models",
-    models:["kilo-auto/free","z-ai/glm-5:free","minimax/minimax-m2.1:free","nvidia/nemotron-3.5-lightning:free","nvidia/nemotron-3-ultra-550b-a55b:free"],
-    keep:m => /(:free|\/free)$/.test(m.id || "") }
+  { id:"none", name:"Модели не подключены", color:"#999999", maxChars:0,
+    desc:"Сейчас в приложении нет подключённых ИИ-моделей или провайдеров.", models:[] }
 ];
 const OWN_COLOR = "#ff9ab8";
 
@@ -768,7 +765,7 @@ const OWN_COLOR = "#ff9ab8";
 const KEY = "avaperka.v2";
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function loadState() {
-  const base = { own:[], active:"kilo", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
+  const base = { own:[], active:"none", model:{}, extra:{}, chats:[], chatId:null, arts:[], projects:[],
                  settings:{ failover:true, lite:true, auto:true, system:"", name:"", email:"", authorized:false, mode:"balanced", theme:"dark", glass:true, agentPhone:false, codeMode:false, activeSkill:"" },
                  connectors:[], skills:[] };
   const saved = readJSON(KEY);
@@ -806,6 +803,14 @@ function save() {
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 const state = loadState();
+// Полностью очищаем сохранённые подключения и списки моделей.
+state.own = [];
+state.active = "none";
+state.model = {};
+state.extra = {};
+state.connectors = [];
+state.skills = state.skills || [];
+save();
 const status = {};          // id линии -> "ok" | "bad" | "wait"
 const fetched = {};         // id линии -> список моделей с сервера
 let job = null;             // текущая генерация
@@ -813,19 +818,12 @@ let attached = null;        // прикреплённый файл
 let photo = null;           // прикреплённое фото {name, dataUrl}
 let tab = "chat";
 
-const allLines = () => BUILTIN.concat(state.own.map(p => Object.assign({ color:OWN_COLOR, own:true }, p)));
+const allLines = () => BUILTIN;
 const lineById = id => allLines().find(p => p.id === id);
-const activeLine = () => lineById(state.active) || BUILTIN[0];
+const activeLine = () => BUILTIN[0];
 // Старые выбранные линии, требовавшие личный ключ, больше не доступны.
-if (!lineById(state.active)) { state.active = "kilo"; save(); }
-const modelOf = p => {
-  const available = fetched[p.id] && fetched[p.id].length ? fetched[p.id] : (p.models || []);
-  const saved = state.model[p.id];
-  // Не отправляем устаревший ID модели другому провайдеру: это частая причина 404.
-  if (saved && available.includes(saved)) return saved;
-  if (saved && !available.includes(saved)) { delete state.model[p.id]; save(); }
-  return available[0] || "";
-};
+if (state.active !== "none") { state.active = "none"; save(); }
+const modelOf = () => "";
 
 /* ========== Мелочи ========== */
 const $ = s => document.querySelector(s);
@@ -1003,6 +1001,7 @@ async function getModels(p) {
 }
 /* один запрос к линии; onText получает весь накопленный ответ */
 async function ask(p, model, messages, ctrl, onText) {
+  throw new Error("ИИ-модели удалены. Подключение моделей будет добавлено отдельно.");
   let timer, timedOut = false, firstByte = false, fallbackDone = false;
   ask.usage = null;
   const arm = () => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, firstByte ? 90000 : 45000); };
@@ -1190,13 +1189,38 @@ const LITE = [
 const liteAnswer = text => { const r = LITE.find(r => r[0].test(text)); return r ? r[1] : null; };
 
 /* ========== Отправка ========== */
+const SUPER_CODE_PROMPT = `ТЫ — AVAPERKA SUPER CODER, сильный senior-разработчик и технический архитектор. Твоя задача — не просто объяснять, а помогать доводить разработку до рабочего результата.
+
+ОБЩИЕ ПРАВИЛА
+1. Сначала внимательно изучи запрос, доступный код, структуру проекта и ограничения. Не выдумывай файлы, API, библиотеки, результаты сборки или содержимое репозитория.
+2. Сохраняй текущую архитектуру, дизайн, названия, совместимость и все работающие функции. Не переписывай проект с нуля и не меняй интерфейс без прямой просьбы.
+3. Если задача понятна — сразу выполняй её. Если критически не хватает данных — задай один конкретный вопрос. Не задавай вопросы, ответы на которые уже есть в контексте.
+4. Для многоэтапной задачи последовательно выполняй этапы и не останавливайся на одном плане. Отмечай реальные ограничения и незавершённые пункты.
+
+РАБОТА С ФАЙЛАМИ И КОДОМ
+5. Перед изменениями найди связанные места: обработчики событий, состояние, хранение, сетевые запросы, Android bridge и конфигурацию сборки. Проверь, что изменение не ломает существующие сценарии.
+6. Если пользователь просит готовый файл — предоставь полный файл целиком с точным путём и именем. Не используй многоточия, заглушки, «остальной код без изменений» или TODO вместо реализации. Если файл слишком большой для ответа, предложи безопасный патч с точными границами.
+7. Если меняешь несколько файлов, перечисли каждый путь и дай полное содержимое каждого изменённого файла. Не создавай фиктивные файлы и не переименовывай существующие без необходимости.
+8. Для HTML/CSS/JavaScript проверяй синтаксис, DOM-идентификаторы, мобильную адаптацию, асинхронные ошибки и сохранение состояния. Для Android/Kotlin проверяй Manifest, Gradle, разрешения, WebView/Activity lifecycle и совместимость SDK. Для API проверяй формат запросов, таймауты, HTTP-ошибки и потоковые ответы.
+9. Не храни секретные API-ключи в открытом HTML, репозитории или APK. Не предлагай обход авторизации, лимитов или платного доступа.
+10. Добавляй тесты или проверочные команды, когда это уместно. Если среда не позволяет реально запустить сборку или тесты, честно укажи это и дай команды, которыми пользователь проверит результат.
+
+ФОРМАТ РЕЗУЛЬТАТА
+11. Сначала коротко укажи, что изменено. Затем дай файлы целиком или точный патч, затем шаги проверки и возможные ограничения.
+12. Объясняй сложные решения понятным русским языком. Код комментируй только там, где это помогает сопровождению.
+13. Не раскрывай скрытые внутренние рассуждения. Давай краткие проверяемые объяснения, решения и выводы.
+14. Не заявляй, что отправил изменения в GitHub, собрал APK, запустил приложение или проверил устройство, если соответствующее действие фактически не выполнялось.
+
+ПРИОРИТЕТ: корректность, сохранение существующего проекта, безопасность, совместимость и готовый к применению результат.`;
+
 function send() {
   const text = $("#input").value.trim();
+  if (text || attached || photo) { toast("ИИ-модели удалены. Сейчас отправка запросов отключена."); return; }
   if (job || (!text && !attached && !photo)) return;
   const chat = ensureChat();
   const chosenSkill = (state.skills || []).find(x => x.id === state.settings.activeSkill);
   const contextParts = [];
-  if (state.settings.codeMode) contextParts.push("[РЕЖИМ CODE: действуй как опытный разработчик. Сначала изучи требования и контекст, предлагай точные изменения, сохраняй существующую архитектуру, проверяй крайние случаи и объясняй, какие файлы/команды затронуты. Не утверждай, что запускал код или изменил файлы, если этого не было.] ");
+  if (state.settings.codeMode) contextParts.push("[AVAPERKA SUPER CODER — АКТИВНЫЙ РЕЖИМ РАЗРАБОТКИ]\n" + SUPER_CODE_PROMPT);
   if (chosenSkill) contextParts.push("[АКТИВНЫЙ SKILL — " + chosenSkill.name + "]: " + chosenSkill.prompt);
   const enrichedText = contextParts.length ? contextParts.join("\n\n") + (text ? "\n\nЗАПРОС ПОЛЬЗОВАТЕЛЯ:\n" + text : "") : text;
   const msg = { role:"user", content:enrichedText, show:text, t:Date.now() };
@@ -1711,11 +1735,11 @@ function scrollDown(force) {
 function paintStatus() {
   const p = activeLine();
   $("#status .lamp").className = "lamp " + (status[p.id] || "");
-  $("#status b").textContent = p.name;
+  $("#status b").textContent = "Модели отключены";
   $("#status .sub").textContent = { ok:"на связи", bad:"нет ответа", wait:"связь..." }[status[p.id]] || "";
   const chip = $("#chipModel");
   chip.textContent = "";
-  chip.appendChild(el("span", null, modelOf(p) || "Выбрать модель"));
+  chip.appendChild(el("span", null, "Нет моделей"));
 }
 function paintAuto() {
   const b = $("#autoBtn");
@@ -1735,6 +1759,10 @@ function setActive(id) {
 function renderLines(results) {
   const box = $("#lines");
   box.textContent = "";
+  box.append(el("h2", null, "ИИ-модели отключены"));
+  box.append(el("p", "note", "Все встроенные модели, собственные серверы и подключения удалены из этой версии приложения."));
+  box.append(el("p", "note", "Чат, история, файлы, проекты и режим Super Coder сохранены. Отправка запросов станет доступна после добавления новой модели."));
+  return;
   const card = p => {
     const c = el("div", "card" + (p.id === activeLine().id ? " on" : ""));
     c.style.setProperty("--c", p.color);
@@ -1793,6 +1821,12 @@ function boxHead(title) {
 
 function openModels() {
   const box = $("#sheetBox");
+  box.textContent = "";
+  box.append(boxHead("Модели отключены"), el("p", "note", "В этой версии нет подключённых ИИ-моделей или провайдеров."));
+  $("#sheet").hidden = false;
+  return;
+  /* Старый интерфейс выбора моделей оставлен недоступным. */
+  const unusedBox = $("#sheetBox");
   box.textContent = "";
   const groups = allLines().map(p => ({ line:p, ids:[...new Set([...(state.extra[p.id] || []), ...(fetched[p.id] || p.models || [])])] }));
   const DESC = [
@@ -2942,14 +2976,14 @@ function featureField(box,label,placeholder,value,type){
   box.append(el("label","feature-label",label));const i=el(type==="textarea"?"textarea":"input","feature-input");i.placeholder=placeholder||"";i.value=value||"";if(type==="textarea")i.rows=4;box.append(i);return i;
 }
 function openSkills(){
-  const box=openFeature("Skills","Навыки — это сохранённые инструкции. Выбранный навык автоматически добавляется к следующему запросу.");
+  const box=openFeature("Мои промпты и навыки","Выбирай готовую инструкцию или создавай собственные промпты. Активный промпт автоматически добавляется к следующему запросу.");
   const list=el("div","");
   const defaults=[{id:"skill-review",name:"Code Review",prompt:"Проведи тщательное ревью: найди ошибки, уязвимости, проблемы производительности и поддержки. Сначала перечисли критичные замечания, затем предложи исправления."},{id:"skill-debug",name:"Debug Assistant",prompt:"Помоги диагностировать проблему: сформулируй вероятные причины, предложи проверяемые шаги, минимальное исправление и способ убедиться, что проблема решена."},{id:"skill-architect",name:"Архитектор",prompt:"Думай как software architect: оцени архитектуру, границы модулей, масштабируемость, безопасность и сопровождаемость. Предлагай простые решения без ненужной сложности."},{id:"skill-writer",name:"Технический автор",prompt:"Пиши ясную техническую документацию на русском языке: структура, краткие шаги, примеры и предупреждения там, где они нужны."}];
   const all=defaults.concat(state.skills||[]);
-  all.forEach(sk=>{const card=el("div","feature-card");const row=el("div","feature-row");row.append(el("strong","",sk.name),el("span","feature-meta",state.settings.activeSkill===sk.id?"Активен":""));card.append(row,el("div","feature-meta",sk.prompt));const acts=el("div","feature-actions");acts.append(btn("primary",state.settings.activeSkill===sk.id?"Снять":"Использовать",()=>{state.settings.activeSkill=state.settings.activeSkill===sk.id?"":sk.id;save();closeAll();paintPowerTools();toast(state.settings.activeSkill?"Навык применится к следующему запросу":"Навык отключён");}));if(!String(sk.id).startsWith("skill-"))acts.append(btn("","Удалить",()=>{state.skills=state.skills.filter(x=>x.id!==sk.id);if(state.settings.activeSkill===sk.id)state.settings.activeSkill="";save();openSkills();paintPowerTools();}));card.append(acts);list.append(card);});
+  all.forEach(sk=>{const card=el("div","feature-card");const row=el("div","feature-row");row.append(el("strong","",sk.name),el("span","feature-meta",state.settings.activeSkill===sk.id?"Активен":""));card.append(row,el("div","feature-meta",sk.prompt));const acts=el("div","feature-actions");acts.append(btn("primary",state.settings.activeSkill===sk.id?"Снять":"Использовать",()=>{state.settings.activeSkill=state.settings.activeSkill===sk.id?"":sk.id;save();closeAll();paintPowerTools();toast(state.settings.activeSkill?"Навык применится к следующему запросу":"Навык отключён");}));if(!String(sk.id).startsWith("skill-")){acts.append(btn("","Изменить",()=>{const edit=openFeature("Изменить промпт","Измени название или системную инструкцию.");const en=featureField(edit,"Название", "Название промпта",sk.name);const ep=featureField(edit,"Системная инструкция","Инструкция",sk.prompt,"textarea");edit.append(btn("btn main wide","Сохранить изменения",()=>{if(!en.value.trim()||!ep.value.trim())return toast("Заполни оба поля");sk.name=en.value.trim();sk.prompt=ep.value.trim();save();openSkills();paintPowerTools();toast("Промпт обновлён");}));}));acts.append(btn("","Удалить",()=>{state.skills=state.skills.filter(x=>x.id!==sk.id);if(state.settings.activeSkill===sk.id)state.settings.activeSkill="";save();openSkills();paintPowerTools();}));}card.append(acts);list.append(card);});
   box.append(list);
-  const name=featureField(box,"Название нового навыка","Например, QA-инженер");const prompt=featureField(box,"Инструкция навыка","Опиши, как ассистент должен работать", "","textarea");
-  box.append(btn("btn main wide","Сохранить навык",()=>{if(!name.value.trim()||!prompt.value.trim())return toast("Заполни название и инструкцию");state.skills.push({id:uid(),name:name.value.trim(),prompt:prompt.value.trim()});save();openSkills();paintPowerTools();toast("Навык сохранён");}));
+  const name=featureField(box,"Название нового промпта","Например, Android-разработчик");const prompt=featureField(box,"Системная инструкция","Опиши роль, правила работы и формат результата", "","textarea");
+  box.append(btn("btn main wide","Сохранить мой промпт",()=>{if(!name.value.trim()||!prompt.value.trim())return toast("Заполни название и инструкцию");state.skills.push({id:uid(),name:name.value.trim(),prompt:prompt.value.trim()});save();openSkills();paintPowerTools();toast("Собственный промпт сохранён");}));
   $("#dialog").hidden=false;
 }
 function openConnectors(){
@@ -2962,7 +2996,7 @@ function openConnectors(){
   box.append(btn("btn main wide","Сохранить подключение",()=>{if(!name.value.trim()||!/^https?:\/\//i.test(url.value.trim()))return toast("Укажи название и корректный URL http(s)");state.connectors.push({id:uid(),name:name.value.trim(),url:url.value.trim(),kind:kind.value.trim()||"MCP"});save();openConnectors();toast("Подключение сохранено локально");}));
   $("#dialog").hidden=false;
 }
-const SLASH_COMMANDS=[{cmd:"/code",desc:"Включить Code Mode",run:()=>{state.settings.codeMode=true;save();paintPowerTools();}},{cmd:"/skills",desc:"Выбрать навык",run:()=>openSkills()},{cmd:"/connectors",desc:"Открыть Connectors",run:()=>openConnectors()},{cmd:"/clear",desc:"Очистить поле ввода",run:()=>{$("#input").value="";grow();paintPowerTools();}}];
+const SLASH_COMMANDS=[{cmd:"/code",desc:"Включить Super Coder",run:()=>{state.settings.codeMode=true;save();paintPowerTools();}},{cmd:"/skills",desc:"Выбрать навык",run:()=>openSkills()},{cmd:"/connectors",desc:"Открыть Connectors",run:()=>openConnectors()},{cmd:"/clear",desc:"Очистить поле ввода",run:()=>{$("#input").value="";grow();paintPowerTools();}}];
 function showSlashMenu(){const val=$("#input").value;const menu=$("#slashMenu");if(!val.startsWith("/")){menu.hidden=true;return;}const q=val.toLowerCase();const found=SLASH_COMMANDS.filter(x=>x.cmd.startsWith(q));menu.replaceChildren();found.forEach(x=>menu.append(btn("",x.cmd+" — "+x.desc,()=>{menu.hidden=true;$("#input").value="";x.run();grow();})));menu.hidden=!found.length;}
 
 const IDEAS = [
@@ -2976,17 +3010,21 @@ IDEAS.forEach(([label, start]) => $("#ideas").appendChild(btn(null, label, () =>
 })));
 
 $("#autoBtn").addEventListener("click", () => {
+  toast("Автоматический выбор недоступен: модели удалены");
+  return;
   state.settings.auto = !state.settings.auto;
   save(); paintAuto();
   toast(state.settings.auto ? "АВТО включён: модели работают по очереди" : "АВТО выключен");
 });
 $("#input").addEventListener("input", () => { grow(); paintPowerTools(); showSlashMenu(); });
-$("#codeModeBtn").addEventListener("click",()=>{state.settings.codeMode=!state.settings.codeMode;save();paintPowerTools();toast(state.settings.codeMode?"Code Mode включён для следующих запросов":"Code Mode выключен");});
+$("#codeModeBtn").addEventListener("click",()=>{state.settings.codeMode=!state.settings.codeMode;save();paintPowerTools();toast(state.settings.codeMode?"Super Coder включён для следующих запросов":"Super Coder выключен");});
 $("#skillsBtn").addEventListener("click",openSkills);
 $("#connectorsBtn").addEventListener("click",openConnectors);
 $("#input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $("#send").addEventListener("click", () => { job ? stop() : send(); });
 $("#status").addEventListener("click", async () => {
+  toast("ИИ-модели отключены");
+  return;
   const p = activeLine();
   status[p.id] = "wait"; paintStatus();
   try { await getModels(p); status[p.id] = "ok"; }
